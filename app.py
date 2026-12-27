@@ -595,7 +595,40 @@ def premium_executive_dashboard(data, benchmark=80):
         "Split-Up Compliance": "#512DA8"
     }
 
-    st.markdown("## Academic Performance Overview")
+
+    st.markdown("## Performance Summary")
+
+    kpi_columns = st.columns(5)
+
+    collected = data["Notebooks Collected"].sum()
+
+    kpi_columns[0].metric(
+        "Collected",
+        f"{collected:,.0f}"
+    )
+
+    kpi_columns[1].metric(
+        "Collection",
+        f"{row['Collection']:.1f}%"
+    )
+
+    kpi_columns[2].metric(
+        "Handwriting",
+        f"{row['Handwriting']:.1f}%"
+    )
+
+    kpi_columns[3].metric(
+        "Presentation Quality",
+        f"{row['Presentation Quality']:.1f}%"
+    )
+
+    kpi_columns[4].metric(
+        "Split-Up Compliance",
+        f"{row['Split-Up Compliance']:.1f}%"
+    )
+
+    st.divider()
+
 
     # AUTOMATIC PERFORMANCE INSIGHTS
 
@@ -880,85 +913,18 @@ def premium_executive_dashboard(data, benchmark=80):
 
 
     st.caption(
-        "Quality donut charts represent average scores "
-        "against the maximum possible score of 100%. "
-        "They do not represent counts of compliant students."
+        "Quality charts show average scores "
+        "out of 100%."
+        ""
     )
 
 # PREMIUM_EXECUTIVE_END
 
 
+
 with tabs[0]:
-
-    # PREMIUM_EXECUTIVE_CALL_START
     premium_executive_dashboard(f, target)
-    st.divider()
-    # PREMIUM_EXECUTIVE_CALL_END
 
-    collected = f["Notebooks Collected"].sum()
-    expected = f["Total Strength"].sum()
-    rate = collected / expected * 100 if expected else float("nan")
-
-    c = st.columns(5)
-
-    c[0].metric("Collected", f"{collected:,}")
-    c[1].metric("Collection", f"{rate:.1f}%")
-
-    for i, metric in enumerate(metrics):
-        value = f[metric].mean()
-        c[i+2].metric(
-            metric,
-            f"{value:.1f}%",
-            f"{value-target:+.1f} pp vs target"
-        )
-
-    left, right = st.columns(2)
-
-    with left:
-        if expected > 0 and 0 <= collected <= expected:
-            fig = px.pie(
-                names=["Collected", "Not Collected"],
-                values=[collected, expected-collected],
-                hole=0.65,
-                title="Notebook Collection Status",
-                color_discrete_sequence=["#0D9488", "#EF4444"]
-            )
-            st.plotly_chart(fig, use_container_width=True)
-
-    with right:
-        overall = pd.DataFrame({
-            "Parameter": all_metrics,
-            "Score": [f[m].mean() for m in metrics] + [rate]
-        })
-
-        fig = px.bar(
-            overall,
-            x="Parameter",
-            y="Score",
-            color="Parameter",
-            text_auto=".1f",
-            color_discrete_map=colors,
-            title="Overall Performance"
-        )
-
-        fig.add_hline(y=target, line_dash="dash")
-        fig.update_layout(yaxis_ticksuffix="%")
-        st.plotly_chart(fig, use_container_width=True)
-
-    st.subheader("Dynamic Executive Findings")
-
-    for metric in metrics:
-        score = f[metric].mean()
-        if pd.notna(score):
-            if score < target:
-                st.warning(
-                    f"{metric}: {score:.1f}% — "
-                    f"{target-score:.1f} percentage points below target."
-                )
-            else:
-                st.success(
-                    f"{metric}: {score:.1f}% — target achieved."
-                )
 
 with tabs[1]:
     bar_chart(f, "Grade", "Grade-wise Performance", "grade")
@@ -1306,3 +1272,46 @@ h4 {
 """, unsafe_allow_html=True)
 
 # BALANCED_FONT_END
+
+
+
+# FINAL_KPI_STYLE_START
+
+st.markdown("""
+<style>
+
+[data-testid="stMetric"] {
+    border: 1px solid #DCE4EE;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] *,
+[data-testid="stMetricValue"] p {
+    font-size: 36px !important;
+    font-weight: 800 !important;
+    color: #002B5B !important;
+}
+
+[data-testid="stMetricLabel"],
+[data-testid="stMetricLabel"] p {
+    font-size: 17px !important;
+    font-weight: 700 !important;
+}
+
+[data-testid="stMetricDelta"],
+[data-testid="stMetricDelta"] p {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+}
+
+[data-testid="stCaptionContainer"] p {
+    font-size: 13px !important;
+    font-weight: 400 !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# FINAL_KPI_STYLE_END
