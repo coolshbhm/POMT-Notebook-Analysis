@@ -554,7 +554,16 @@ scores["Benchmark Gap"] = (
 # 10. DASHBOARD HEADER
 # ==========================================
 
+
+# SCHOOL BUILDING BANNER
+
+st.image(
+    str(Path(__file__).parent / "assets" / "school_building.png"),
+    use_container_width=True
+)
+
 st.title("POMT Notebook Observation Analysis")
+
 
 if mode == "Official School Dashboard":
 
