@@ -597,108 +597,6 @@ def premium_executive_dashboard(data, benchmark=80):
 
     st.markdown("## Academic Performance Overview")
 
-    # FOUR SEPARATE DONUT CHARTS
-
-    def create_donut(name, value, color):
-
-        value = float(value)
-
-        fig = go.Figure(
-            data=[go.Pie(
-                labels=[
-                    "Achieved",
-                    "Remaining to 100%"
-                ],
-                values=[value, 100-value],
-                hole=0.68,
-                sort=False,
-                direction="clockwise",
-                marker=dict(
-                    colors=[color, "#E5EAF0"],
-                    line=dict(
-                        color="#FFFFFF",
-                        width=3
-                    )
-                ),
-                textinfo="none",
-                hovertemplate=(
-                    "%{label}: %{value:.2f}%"
-                    "<extra></extra>"
-                )
-            )]
-        )
-
-        fig.add_annotation(
-            text=f"<b>{value:.2f}%</b>",
-            x=0.5,
-            y=0.5,
-            showarrow=False,
-            font=dict(
-                size=34,
-                color=color,
-                family="Arial"
-            )
-        )
-
-        fig.update_layout(
-            title=dict(
-                text=f"<b>{name}</b>",
-                x=0.5,
-                font=dict(
-                    size=24,
-                    color="#002B5B"
-                )
-            ),
-            height=410,
-            showlegend=True,
-            legend=dict(
-                orientation="h",
-                x=0.5,
-                xanchor="center",
-                y=-0.08,
-                font=dict(size=16)
-            ),
-            margin=dict(
-                l=25, r=25, t=75, b=65
-            ),
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#FFFFFF"
-        )
-
-        return fig
-
-    columns = st.columns(2)
-
-    for i, (name, value) in enumerate(metrics.items()):
-
-        with columns[i % 2]:
-
-            if pd.notna(value) and 0 <= value <= 100:
-
-                fig = create_donut(
-                    name,
-                    value,
-                    palette[name]
-                )
-
-                st.plotly_chart(
-                    fig,
-                    use_container_width=True,
-                    key=f"executive_donut_{i}",
-                    config={
-                        "displaylogo": False,
-                        "toImageButtonOptions": {
-                            "format": "png",
-                            "scale": 3
-                        }
-                    }
-                )
-
-            else:
-                st.warning(f"{name}: Score unavailable.")
-
-    st.divider()
-
     # PREMIUM OVERALL PERFORMANCE BAR GRAPH
 
     st.markdown("## Overall Academic Performance")
@@ -831,6 +729,112 @@ def premium_executive_dashboard(data, benchmark=80):
             }
         }
     )
+
+    st.divider()
+    st.markdown("## Parameter-wise Performance Analysis")
+
+    # FOUR SEPARATE DONUT CHARTS
+
+    def create_donut(name, value, color):
+
+        value = float(value)
+
+        fig = go.Figure(
+            data=[go.Pie(
+                labels=[
+                    "Achieved",
+                    "Remaining to 100%"
+                ],
+                values=[value, 100-value],
+                hole=0.68,
+                sort=False,
+                direction="clockwise",
+                marker=dict(
+                    colors=[color, "#E5EAF0"],
+                    line=dict(
+                        color="#FFFFFF",
+                        width=3
+                    )
+                ),
+                textinfo="none",
+                hovertemplate=(
+                    "%{label}: %{value:.2f}%"
+                    "<extra></extra>"
+                )
+            )]
+        )
+
+        fig.add_annotation(
+            text=f"<b>{value:.2f}%</b>",
+            x=0.5,
+            y=0.5,
+            showarrow=False,
+            font=dict(
+                size=34,
+                color=color,
+                family="Arial"
+            )
+        )
+
+        fig.update_layout(
+            title=dict(
+                text=f"<b>{name}</b>",
+                x=0.5,
+                font=dict(
+                    size=24,
+                    color="#002B5B"
+                )
+            ),
+            height=410,
+            showlegend=True,
+            legend=dict(
+                orientation="h",
+                x=0.5,
+                xanchor="center",
+                y=-0.08,
+                font=dict(size=16)
+            ),
+            margin=dict(
+                l=25, r=25, t=75, b=65
+            ),
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF"
+        )
+
+        return fig
+
+    columns = st.columns(2)
+
+    for i, (name, value) in enumerate(metrics.items()):
+
+        with columns[i % 2]:
+
+            if pd.notna(value) and 0 <= value <= 100:
+
+                fig = create_donut(
+                    name,
+                    value,
+                    palette[name]
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True,
+                    key=f"executive_donut_{i}",
+                    config={
+                        "displaylogo": False,
+                        "toImageButtonOptions": {
+                            "format": "png",
+                            "scale": 3
+                        }
+                    }
+                )
+
+            else:
+                st.warning(f"{name}: Score unavailable.")
+
+    st.divider()
+
 
     # AUTOMATIC PERFORMANCE INSIGHTS
 
