@@ -660,7 +660,10 @@ h3 {
 </style>
 """, unsafe_allow_html=True)
 
-# Locate school image
+
+# Locate and crop school image
+
+from PIL import Image, ImageOps
 
 image_dir = Path(__file__).parent / "assets"
 
@@ -670,42 +673,51 @@ school_images = sorted(
 
 if school_images:
 
-    image_file = school_images[0]
+    with Image.open(school_images[0]) as original:
 
-    image_type = (
-        mimetypes.guess_type(str(image_file))[0]
-        or "image/webp"
-    )
+        image = ImageOps.exif_transpose(
+            original
+        ).convert("RGB")
 
-    encoded_image = base64.b64encode(
-        image_file.read_bytes()
-    ).decode()
+        cropped_image = ImageOps.fit(
 
-    st.markdown(
-        f"""
-        <img
-          src="data:{image_type};base64,{encoded_image}"
-          class="school-banner"
-          alt="School Building"
-        >
-        """,
-        unsafe_allow_html=True
+            image,
+
+            (1400, 400),
+
+            method=Image.Resampling.LANCZOS,
+
+            centering=(0.5, 0.43)
+
+        )
+
+    st.image(
+        cropped_image,
+        use_container_width=True
     )
 
 # School name
 
 st.markdown(
-    """
-    <div class="school-name">
-        Open Minds A Birla School, Kankarbagh, Patna
-    </div>
+    '<div class="school-name">'
+    'Open Minds A Birla School, Kankarbagh, Patna'
+    '</div>',
+    unsafe_allow_html=True
+)
 
-    <div class="gold-line"></div>
+# Golden separator
 
-    <div class="dashboard-heading">
-        POMT NOTEBOOK OBSERVATION ANALYSIS
-    </div>
-    """,
+st.markdown(
+    '<div class="gold-line"></div>',
+    unsafe_allow_html=True
+)
+
+# Dashboard heading
+
+st.markdown(
+    '<div class="dashboard-heading">'
+    'POMT NOTEBOOK OBSERVATION ANALYSIS'
+    '</div>',
     unsafe_allow_html=True
 )
 
