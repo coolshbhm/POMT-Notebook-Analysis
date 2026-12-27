@@ -1,6 +1,65 @@
 
 import streamlit as st
 import pandas as pd
+
+def normalize_pomt_percentages(df):
+
+    if not isinstance(df, pd.DataFrame):
+        return df
+
+    df = df.copy()
+
+    percentage_columns = [
+        "Handwriting",
+        "Presentation Quality",
+        "Split-Up Compliance",
+        "Collection",
+        "Collection Compliance",
+        "Overall Quality",
+        "HW",
+        "PQ",
+        "SUC"
+    ]
+
+    for col in percentage_columns:
+
+        if col in df.columns:
+
+            values = pd.to_numeric(
+                df[col], errors="coerce"
+            )
+
+            valid = values.dropna()
+
+            # Convert fractional scores to percentages
+            if (
+                not valid.empty
+                and valid.min() >= 0
+                and valid.max() <= 1
+            ):
+                df[col] = (values * 100).round(2)
+
+    return df
+
+
+def read_pomt_csv(*args, **kwargs):
+    return normalize_pomt_percentages(
+        pd.read_csv(*args, **kwargs)
+    )
+
+
+def read_pomt_excel(*args, **kwargs):
+    data = pd.read_excel(*args, **kwargs)
+
+    if isinstance(data, dict):
+        return {
+            key: normalize_pomt_percentages(value)
+            for key, value in data.items()
+        }
+
+    return normalize_pomt_percentages(data)
+
+
 import numpy as np
 import plotly.express as px
 import hmac
@@ -171,14 +230,14 @@ else:
         if uploaded is not None:
 
             if uploaded.name.lower().endswith(".csv"):
-                df = pd.read_csv(uploaded)
+                df = read_pomt_csv(uploaded)
 
             else:
-                df = pd.read_excel(uploaded)
+                df = read_pomt_excel(uploaded)
 
         else:
 
-            df = pd.read_csv(
+            df = read_pomt_csv(
                 Path(__file__).parent /
                 "cleaned_pomt_notebook_analysis.csv"
             )
