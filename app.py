@@ -264,6 +264,291 @@ def bar_chart(data, dimension, title, key):
             delta_color="off"
         )
 
+
+# ADVANCED_PIE_BAR_ANALYSIS_START
+
+def detailed_visual_analysis(data, dimension, key):
+
+    st.divider()
+    st.subheader(f"Comprehensive {dimension}-wise Analysis")
+
+    summary = aggregate(data, [dimension])
+
+    if dimension == "Grade":
+        summary = summary.sort_values(
+            "Grade",
+            key=lambda x: x.map(grade_order)
+        )
+
+    if summary.empty:
+        st.info("No data available for selected filters.")
+        return
+
+    parameter = st.selectbox(
+        "Select Performance Parameter",
+        all_metrics + ["Overall Quality"],
+        key=f"{key}_parameter"
+    )
+
+    chart_data = summary.dropna(subset=[parameter])
+
+    # INTERACTIVE BAR GRAPH
+
+    st.markdown("### Comparative Performance Bar Graph")
+
+    fig_bar = px.bar(
+        chart_data,
+        x=dimension,
+        y=parameter,
+        text_auto=".1f",
+        title=f"{dimension}-wise {parameter}",
+        color_discrete_sequence=["#2563EB"]
+    )
+
+    fig_bar.add_hline(
+        y=target,
+        line_dash="dash",
+        line_color="red",
+        annotation_text=f"Benchmark: {target}%"
+    )
+
+    fig_bar.update_traces(
+        textposition="outside",
+        textfont=dict(size=17),
+        hovertemplate="%{x}<br>Score: %{y:.2f}%"
+    )
+
+    fig_bar.update_layout(
+        height=580,
+        font=dict(size=17),
+        title_font=dict(size=25),
+        xaxis_tickfont=dict(size=15),
+        yaxis_tickfont=dict(size=15),
+        yaxis_ticksuffix="%",
+        yaxis_range=[0, max(110, chart_data[parameter].max() + 10)]
+        if not chart_data.empty else [0, 110],
+        hovermode="closest"
+    )
+
+    st.plotly_chart(
+        fig_bar,
+        use_container_width=True,
+        key=f"{key}_advanced_bar",
+        config={
+            "displayModeBar": True,
+            "displaylogo": False,
+            "scrollZoom": True
+        }
+    )
+
+    # PIE CHARTS
+
+    st.markdown("### Notebook Collection Distribution")
+
+    left, right = st.columns(2)
+
+    with left:
+
+        collected_data = summary[
+            summary["Notebooks Collected"] > 0
+        ]
+
+        if not collected_data.empty:
+
+            fig_pie = px.pie(
+                collected_data,
+                names=dimension,
+                values="Notebooks Collected",
+                title=f"Collected Notebooks by {dimension}",
+                hole=0.35
+            )
+
+            fig_pie.update_traces(
+                textposition="inside",
+                textinfo="percent+label",
+                textfont_size=15,
+                pull=[0.02] * len(collected_data)
+            )
+
+            fig_pie.update_layout(
+                height=520,
+                font=dict(size=16),
+                title_font=dict(size=22)
+            )
+
+            st.plotly_chart(
+                fig_pie,
+                use_container_width=True,
+                key=f"{key}_distribution_pie"
+            )
+
+    with right:
+
+        collected = summary["Notebooks Collected"].sum()
+        expected = summary["Total Strength"].sum()
+        remaining = expected - collected
+
+        if expected > 0 and remaining >= 0:
+
+            fig_status = px.pie(
+                names=["Collected", "Not Collected"],
+                values=[collected, remaining],
+                hole=0.55,
+                title="Collection Compliance",
+                color_discrete_sequence=[
+                    "#0D9488", "#EF4444"
+                ]
+            )
+
+            fig_status.update_traces(
+                textinfo="label+percent",
+                textfont_size=17
+            )
+
+            fig_status.update_layout(
+                height=520,
+                font=dict(size=16),
+                title_font=dict(size=22)
+            )
+
+            st.plotly_chart(
+                fig_status,
+                use_container_width=True,
+                key=f"{key}_compliance_pie"
+            )
+
+    # INDIVIDUAL CATEGORY PIE CHART
+
+    st.markdown(f"### Individual {dimension} Analysis")
+
+    selected = st.selectbox(
+        f"Select {dimension}",
+        summary[dimension].tolist(),
+        key=f"{key}_individual"
+    )
+
+    individual = summary[
+        summary[dimension] == selected
+    ].iloc[0]
+
+    collected = individual["Notebooks Collected"]
+    expected = individual["Total Strength"]
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Expected Notebooks", f"{expected:,.0f}")
+    c2.metric("Collected Notebooks", f"{collected:,.0f}")
+
+    c3.metric(
+        "Collection Rate",
+        f"{individual['Collection']:.1f}%"
+    )
+
+    left, right = st.columns(2)
+
+    with left:
+
+        if expected > 0 and 0 <= collected <= expected:
+
+            fig_individual = px.pie(
+                names=["Collected", "Not Collected"],
+                values=[collected, expected-collected],
+                hole=0.40,
+                title=f"{selected}: Notebook Collection",
+                color_discrete_sequence=[
+                    "#0D9488", "#EF4444"
+                ]
+            )
+
+            fig_individual.update_traces(
+                textinfo="label+percent",
+                textfont_size=16
+            )
+
+            fig_individual.update_layout(height=480)
+
+            st.plotly_chart(
+                fig_individual,
+                use_container_width=True,
+                key=f"{key}_individual_pie"
+            )
+
+    with right:
+
+        individual_metrics = pd.DataFrame({
+            "Parameter": all_metrics,
+            "Score": [
+                individual[m] for m in all_metrics
+            ]
+        })
+
+        fig_individual_bar = px.bar(
+            individual_metrics,
+            x="Parameter",
+            y="Score",
+            color="Parameter",
+            text_auto=".1f",
+            color_discrete_map=colors,
+            title=f"{selected}: Performance Profile"
+        )
+
+        fig_individual_bar.add_hline(
+            y=target,
+            line_dash="dash",
+            line_color="red"
+        )
+
+        fig_individual_bar.update_layout(
+            height=480,
+            font=dict(size=16),
+            yaxis_ticksuffix="%",
+            showlegend=False
+        )
+
+        st.plotly_chart(
+            fig_individual_bar,
+            use_container_width=True,
+            key=f"{key}_individual_bar"
+        )
+
+    # STACKED COLLECTION GRAPH
+
+    st.markdown("### Collected vs Not Collected")
+
+    stacked = summary.copy()
+
+    stacked["Not Collected"] = (
+        stacked["Total Strength"] -
+        stacked["Notebooks Collected"]
+    )
+
+    fig_stacked = px.bar(
+        stacked,
+        x=dimension,
+        y=["Notebooks Collected", "Not Collected"],
+        barmode="stack",
+        title=f"{dimension}-wise Collection Comparison",
+        color_discrete_sequence=[
+            "#0D9488", "#EF4444"
+        ]
+    )
+
+    fig_stacked.update_layout(
+        height=550,
+        font=dict(size=17),
+        title_font=dict(size=24),
+        legend_title_text="Collection Status"
+    )
+
+    st.plotly_chart(
+        fig_stacked,
+        use_container_width=True,
+        key=f"{key}_stacked"
+    )
+
+# ADVANCED_PIE_BAR_ANALYSIS_END
+
+
 tabs = st.tabs([
     "Executive Summary",
     "Grade Analysis",
@@ -531,3 +816,16 @@ st.caption(
     "POMT Academic Monitoring | "
     "Open Minds – A Birla School, Kankarbagh"
 )
+
+
+
+# ADDITIONAL_VISUAL_ANALYSIS
+
+with tabs[1]:
+    detailed_visual_analysis(f, "Grade", "grade_extra")
+
+with tabs[2]:
+    detailed_visual_analysis(f, "Section", "section_extra")
+
+with tabs[3]:
+    detailed_visual_analysis(f, "Subject", "subject_extra")
