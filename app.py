@@ -725,7 +725,55 @@ h3 {
 from PIL import Image, ImageOps
 
 
+
+def arrange_grade_order(df):
+
+    import pandas as pd
+
+    if not isinstance(df, pd.DataFrame):
+        return df
+
+    if "Grade" not in df.columns:
+        return df
+
+    df = df.copy()
+
+    grade_order = {
+        "NUR": 0,
+        "NURSERY": 0,
+        "K1": 1,
+        "K2": 2
+    }
+
+    for i in range(1, 13):
+        grade_order[str(i)] = i + 2
+
+    normalized = (
+        df["Grade"]
+        .astype(str)
+        .str.strip()
+        .str.upper()
+        .str.replace(r"^(STD|GRADE|CLASS)[\s-]*",
+                     "", regex=True)
+        .str.replace(r"\.0$", "", regex=True)
+        .str.strip()
+    )
+
+    df["_grade_order"] = (
+        normalized.map(grade_order).fillna(999)
+    )
+
+    df = (
+        df.sort_values("_grade_order", kind="stable")
+        .drop(columns="_grade_order")
+        .reset_index(drop=True)
+    )
+
+    return df
+
+
 def percentage_dataframe(data, *args, **kwargs):
+    data = arrange_grade_order(data)
     import pandas as pd
 
     percentage_columns = [
