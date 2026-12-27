@@ -1379,3 +1379,35 @@ hr {
 """, unsafe_allow_html=True)
 
 # KPI_READABILITY_FIX_END
+
+
+
+# COMPACT_BANNER_START
+
+st.markdown("""
+<style>
+
+.school-banner {
+    width: 100% !important;
+    height: clamp(160px, 22vw, 260px) !important;
+    min-height: 0 !important;
+    max-height: 260px !important;
+    aspect-ratio: auto !important;
+    background-size: cover !important;
+    background-position: center 35% !important;
+    background-repeat: no-repeat !important;
+    padding: 0 !important;
+    margin-bottom: 12px !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+}
+
+.school-header {
+    padding: 12px 10px !important;
+    margin-bottom: 8px !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# COMPACT_BANNER_END
