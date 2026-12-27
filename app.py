@@ -1,1413 +1,1415 @@
 
 import streamlit as st
 import pandas as pd
+import numpy as np
 import plotly.express as px
+import hmac
 import io
-import re
+
+from pathlib import Path
+
+# ==========================================
+# 1. PAGE CONFIGURATION
+# ==========================================
 
 st.set_page_config(
-    page_title="POMT Academic Analytics",
+    page_title="POMT Academic Intelligence",
     page_icon="📊",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-@st.cache_data
-def load_data():
-    return pd.read_csv("cleaned_pomt_notebook_analysis.csv")
+# ==========================================
+# 2. PROFESSIONAL STYLING
+# ==========================================
 
-df = load_data()
+st.markdown("""
+<style>
 
-metrics = [
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+[data-testid="stMetric"] {
+    border: 1px solid #D6DFE8;
+    border-radius: 12px;
+    padding: 18px;
+}
+
+h1, h2, h3 {
+    font-weight: 700;
+}
+
+.stButton button,
+.stDownloadButton button {
+    border-radius: 8px;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+COLORS = [
+    "#2563EB",
+    "#0F766E",
+    "#D97706",
+    "#7C3AED"
+]
+
+QUALITY = [
     "Handwriting",
     "Presentation Quality",
     "Split-Up Compliance"
 ]
 
-for col in metrics:
-    df[col] = pd.to_numeric(df[col], errors="coerce") * 100
+PARAMETERS = QUALITY + ["Collection"]
 
-def grade_order(g):
-    if g == "NUR":
-        return 0
-    if g == "K1":
-        return 1
-    if g == "K2":
-        return 2
-    n = re.search(r"\d+", str(g))
-    return int(n.group()) + 2 if n else 99
+REQUIRED = [
+    "Grade",
+    "Section",
+    "Subject",
+    "Notebooks Collected",
+    "Total Strength"
+] + QUALITY
 
-grades = sorted(df["Grade"].dropna().unique(), key=grade_order)
-sections = sorted(df["Section"].dropna().unique())
-subjects = sorted(df["Subject"].dropna().unique())
 
-st.sidebar.header("Dashboard Filters")
+# ==========================================
+# 3. SYNTHETIC PORTFOLIO DATA
+# ==========================================
 
-def choose(label, options, key):
-    all_selected = st.sidebar.checkbox(
-        "All " + label, True, key=key+"_all"
-    )
-    if all_selected:
-        return options
-    return st.sidebar.multiselect(
-        label, options, key=key
-    )
+@st.cache_data
+def demo_dataset():
 
-sg = choose("Grades", grades, "grades")
-ss = choose("Sections", sections, "sections")
-su = choose("Subjects", subjects, "subjects")
+    rng = np.random.default_rng(42)
+    rows = []
 
-target = st.sidebar.slider(
-    "Performance Benchmark (%)", 0, 100, 80
+    for grade in range(1, 13):
+
+        for section in ["DELTA", "IOTA", "OMEGA"]:
+
+            for subject in ["MATH", "SCI", "ELA", "HIN"]:
+
+                expected = int(rng.integers(25, 41))
+                collected = int(rng.integers(10, expected + 1))
+
+                rows.append({
+                    "Grade": f"STD-{grade}",
+                    "Section": section,
+                    "Subject": subject,
+                    "Notebooks Collected": collected,
+                    "Total Strength": expected,
+                    "Handwriting": round(float(rng.uniform(35, 95)), 2),
+                    "Presentation Quality": round(float(rng.uniform(45, 98)), 2),
+                    "Split-Up Compliance": round(float(rng.uniform(30, 98)), 2)
+                })
+
+    return pd.DataFrame(rows)
+
+
+# ==========================================
+# 4. AUTHENTICATION
+# ==========================================
+
+st.sidebar.title("📊 POMT Analytics")
+st.sidebar.caption("Academic Intelligence Dashboard 5.0")
+
+mode = st.sidebar.radio(
+    "Data access",
+    ["Public Demo", "Official School Dashboard"]
 )
 
-f = df[
-    df["Grade"].isin(sg) &
-    df["Section"].isin(ss) &
-    df["Subject"].isin(su)
-].copy()
+if mode == "Public Demo":
 
-from pathlib import Path
+    df = demo_dataset()
 
-import base64
+else:
 
-image_path = Path(__file__).parent / "omk-building-og.jpg"
+    try:
+        expected_password = st.secrets.get("dashboard_password", "")
+    except Exception:
+        expected_password = ""
 
-encoded_image = base64.b64encode(
-    image_path.read_bytes()
-).decode()
+    if not expected_password:
+        st.warning(
+            "Configure dashboard_password in Streamlit Secrets "
+            "to enable official school data."
+        )
+        st.stop()
 
-st.markdown(f"""
-<style>
+    if not st.session_state.get("authenticated", False):
 
-.school-banner {{
-    background-image: url("data:image/jpeg;base64,{encoded_image}");
-    background-size: contain;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-color: white;
-    width: 100%;
-    aspect-ratio: 1200 / 630;
-    border-radius: 15px;
-    border-bottom: 5px solid #D4AF37;
-    box-shadow: 0 5px 18px rgba(0,0,0,0.12);
-}}
-
-.school-header {{
-    text-align: center;
-    padding: 25px 10px;
-    margin-bottom: 20px;
-}}
-
-.school-name {{
-    color: #1F4E78;
-    font-size: clamp(24px, 4vw, 38px);
-    font-weight: 800;
-    letter-spacing: 1px;
-}}
-
-.school-location {{
-    color: #C69214;
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: 5px;
-    margin-top: 8px;
-}}
-
-.dashboard-heading {{
-    color: #1F4E78;
-    font-size: clamp(20px, 3vw, 30px);
-    font-weight: 700;
-    margin-top: 20px;
-    padding-top: 20px;
-    border-top: 3px solid #D4AF37;
-}}
-
-.dashboard-subtitle {{
-    color: #64748B;
-    font-size: 18px;
-    margin-top: 10px;
-}}
-</style>
-
-<div class="school-banner"></div>
-<div class="school-header">
-    <div class="school-name">
-        OPEN MINDS – A BIRLA SCHOOL
-    </div>
-    <div class="school-location">
-        KANKARBAGH
-    </div>
-    <div class="dashboard-heading">
-        POST MID-TERM NOTEBOOK OBSERVATION
-    </div>
-    <div class="dashboard-subtitle">
-        Academic Performance &amp; Analytics Dashboard
-    </div>
-</div>
-""", unsafe_allow_html=True)
-
-
-if f.empty:
-    st.warning("Please select valid filters.")
-    st.stop()
-
-colors = {
-    "Handwriting": "#2563EB",
-    "Presentation Quality": "#0D9488",
-    "Split-Up Compliance": "#F59E0B",
-    "Collection": "#8B5CF6"
-}
-
-def aggregate(data, groups):
-    a = data.groupby(groups).agg({
-        "Handwriting": "mean",
-        "Presentation Quality": "mean",
-        "Split-Up Compliance": "mean",
-        "Notebooks Collected": "sum",
-        "Total Strength": "sum"
-    }).reset_index()
-
-    a["Collection"] = (
-        100 * a["Notebooks Collected"] /
-        a["Total Strength"].replace(0, float("nan"))
-    )
-
-    a["Overall Quality"] = a[metrics].mean(
-        axis=1, skipna=False
-    )
-
-    return a
-
-all_metrics = metrics + ["Collection"]
-
-selected_metrics = st.sidebar.multiselect(
-    "Display Parameters",
-    all_metrics,
-    default=all_metrics
-)
-
-if not selected_metrics:
-    st.warning("Select at least one parameter.")
-    st.stop()
-
-def bar_chart(data, dimension, title, key):
-    a = aggregate(data, [dimension])
-
-    if dimension == "Grade":
-        a = a.sort_values(
-            "Grade", key=lambda x: x.map(grade_order)
+        password = st.text_input(
+            "Dashboard password",
+            type="password"
         )
 
-    m = a.melt(
-        id_vars=dimension,
-        value_vars=selected_metrics,
-        var_name="Parameter",
-        value_name="Percentage"
+        if st.button("Sign in"):
+
+            if hmac.compare_digest(
+                password,
+                str(expected_password)
+            ):
+                st.session_state.authenticated = True
+                st.rerun()
+
+            else:
+                st.error("Incorrect password.")
+
+        st.stop()
+
+    if st.sidebar.button("Sign out"):
+        st.session_state.authenticated = False
+        st.rerun()
+
+    uploaded = st.sidebar.file_uploader(
+        "Upload academic dataset",
+        type=["csv", "xlsx"]
     )
 
+    try:
+
+        if uploaded is not None:
+
+            if uploaded.name.lower().endswith(".csv"):
+                df = pd.read_csv(uploaded)
+
+            else:
+                df = pd.read_excel(uploaded)
+
+        else:
+
+            df = pd.read_csv(
+                Path(__file__).parent /
+                "cleaned_pomt_notebook_analysis.csv"
+            )
+
+    except Exception as e:
+
+        st.error(f"Unable to load dataset: {e}")
+        st.stop()
+
+
+# ==========================================
+# 5. DATA VALIDATION
+# ==========================================
+
+df.columns = df.columns.str.strip()
+
+missing_columns = [
+    col for col in REQUIRED
+    if col not in df.columns
+]
+
+if missing_columns:
+
+    st.error(
+        f"Required columns missing: {missing_columns}"
+    )
+
+    st.write("Available columns:", list(df.columns))
+    st.stop()
+
+df = df[REQUIRED].copy()
+
+for col in ["Grade", "Section", "Subject"]:
+
+    df[col] = (
+        df[col]
+        .astype("string")
+        .str.strip()
+        .str.upper()
+    )
+
+for col in QUALITY + [
+    "Notebooks Collected",
+    "Total Strength"
+]:
+
+    df[col] = pd.to_numeric(
+        df[col],
+        errors="coerce"
+    )
+
+invalid_rows = (
+
+    df[REQUIRED].isna().any(axis=1)
+
+    | (df[["Grade", "Section", "Subject"]] == "")
+      .any(axis=1)
+
+    | (df["Total Strength"] < 0)
+
+    | (df["Notebooks Collected"] < 0)
+
+    | (
+        df["Notebooks Collected"] >
+        df["Total Strength"]
+    )
+
+    | (df[QUALITY] < 0).any(axis=1)
+
+    | (df[QUALITY] > 100).any(axis=1)
+
+)
+
+if invalid_rows.any():
+
+    st.error(
+        f"{int(invalid_rows.sum())} invalid rows detected. "
+        "Please correct the dataset before proceeding."
+    )
+
+    st.dataframe(df[invalid_rows])
+    st.stop()
+
+duplicate_count = int(df.duplicated().sum())
+
+if duplicate_count:
+
+    st.warning(
+        f"{duplicate_count} duplicate records detected. "
+        "Review these before interpreting totals."
+    )
+
+df["Collection"] = np.where(
+    df["Total Strength"] > 0,
+    100 * df["Notebooks Collected"] /
+    df["Total Strength"],
+    np.nan
+)
+
+df["Overall Quality"] = df[QUALITY].mean(axis=1)
+
+
+# ==========================================
+# 6. NAVIGATION
+# ==========================================
+
+page = st.sidebar.radio(
+
+    "Navigate",
+
+    [
+        "Executive Overview",
+        "Grade Analysis",
+        "Section Analysis",
+        "Subject Analysis",
+        "Detailed Comparison",
+        "Performance Heatmap",
+        "Rankings",
+        "Smart Insights",
+        "Data Explorer",
+        "Reports & Downloads"
+    ]
+
+)
+
+
+# ==========================================
+# 7. GLOBAL FILTERS
+# ==========================================
+
+st.sidebar.divider()
+st.sidebar.subheader("Dashboard Filters")
+
+grade_order = (
+    ["NUR", "K1", "K2"] +
+    [f"STD-{n}" for n in range(1, 13)]
+)
+
+def sort_grades(values):
+
+    return sorted(
+        values,
+        key=lambda x: (
+            grade_order.index(x)
+            if x in grade_order
+            else 999,
+            x
+        )
+    )
+
+grade_options = sort_grades(
+    df["Grade"].unique().tolist()
+)
+
+section_options = sorted(
+    df["Section"].unique().tolist()
+)
+
+subject_options = sorted(
+    df["Subject"].unique().tolist()
+)
+
+if st.sidebar.button("Reset All Filters"):
+
+    for key in [
+        "grade_filter",
+        "section_filter",
+        "subject_filter",
+        "benchmark_filter"
+    ]:
+
+        st.session_state.pop(key, None)
+
+grades = st.sidebar.multiselect(
+    "Grades",
+    grade_options,
+    default=grade_options,
+    key="grade_filter"
+)
+
+sections = st.sidebar.multiselect(
+    "Sections",
+    section_options,
+    default=section_options,
+    key="section_filter"
+)
+
+subjects = st.sidebar.multiselect(
+    "Subjects",
+    subject_options,
+    default=subject_options,
+    key="subject_filter"
+)
+
+benchmark = st.sidebar.slider(
+    "Performance Benchmark (%)",
+    min_value=0,
+    max_value=100,
+    value=80,
+    step=5,
+    key="benchmark_filter"
+)
+
+filtered = df[
+
+    df["Grade"].isin(grades)
+
+    & df["Section"].isin(sections)
+
+    & df["Subject"].isin(subjects)
+
+].copy()
+
+if filtered.empty:
+
+    st.warning(
+        "No matching records. "
+        "Change your filters or reset all filters."
+    )
+
+    st.stop()
+
+
+# ==========================================
+# 8. ANALYTICAL FUNCTIONS
+# ==========================================
+
+def summarise(data, category):
+
+    result = data.groupby(
+        category,
+        as_index=False
+    ).agg({
+
+        "Notebooks Collected": "sum",
+        "Total Strength": "sum",
+        "Handwriting": "mean",
+        "Presentation Quality": "mean",
+        "Split-Up Compliance": "mean"
+
+    })
+
+    result["Collection"] = np.where(
+
+        result["Total Strength"] > 0,
+
+        100 * result["Notebooks Collected"] /
+        result["Total Strength"],
+
+        np.nan
+
+    )
+
+    result["Overall Quality"] = (
+        result[QUALITY].mean(axis=1)
+    )
+
+    return result
+
+
+def performance_chart(data, category, parameters):
+
     fig = px.bar(
-        m,
-        x=dimension,
-        y="Percentage",
-        color="Parameter",
+
+        data,
+
+        x=category,
+
+        y=parameters,
+
         barmode="group",
-        text_auto=".1f",
-        title=title,
-        color_discrete_map=colors,
-        template="plotly_white"
+
+        color_discrete_sequence=COLORS,
+
+        category_orders={
+            "Grade": grade_order
+        }
+
     )
 
     fig.add_hline(
-        y=target,
+
+        y=benchmark,
+
         line_dash="dash",
-        line_color="red",
-        annotation_text=f"Target {target}%"
+
+        line_color="#D97706",
+
+        annotation_text=f"Target: {benchmark}%"
+
+    )
+
+    fig.update_yaxes(
+        range=[0, 105],
+        title="Performance (%)"
     )
 
     fig.update_layout(
-        height=500,
-        yaxis_ticksuffix="%",
-        legend_title_text="",
-        hovermode="x unified"
+        template="plotly_white",
+        legend_orientation="h",
+        legend_y=-0.25,
+        height=450
+    )
+
+    return fig
+
+
+def classify(value):
+
+    if pd.isna(value):
+        return "Not Available"
+
+    if value >= 90:
+        return "Excellent"
+
+    if value >= 80:
+        return "Very Good"
+
+    if value >= 70:
+        return "Good"
+
+    if value >= 50:
+        return "Needs Improvement"
+
+    return "Critical"
+
+
+# ==========================================
+# 9. CALCULATE CORE KPIs
+# ==========================================
+
+expected = filtered["Total Strength"].sum()
+
+collected = filtered["Notebooks Collected"].sum()
+
+pending = expected - collected
+
+collection_rate = (
+    collected / expected * 100
+    if expected > 0
+    else np.nan
+)
+
+hw = filtered["Handwriting"].mean()
+
+pq = filtered["Presentation Quality"].mean()
+
+su = filtered["Split-Up Compliance"].mean()
+
+overall = filtered["Overall Quality"].mean()
+
+scores = pd.DataFrame({
+
+    "Parameter": [
+
+        "Collection",
+        "Handwriting",
+        "Presentation Quality",
+        "Split-Up Compliance"
+
+    ],
+
+    "Score": [collection_rate, hw, pq, su]
+
+})
+
+scores["Benchmark Gap"] = (
+    scores["Score"] - benchmark
+)
+
+
+# ==========================================
+# 10. DASHBOARD HEADER
+# ==========================================
+
+st.title("POMT Academic Intelligence Dashboard")
+
+if mode == "Official School Dashboard":
+
+    st.caption(
+        "OPEN MINDS – A BIRLA SCHOOL, KANKARBAGH | "
+        "Post Mid-Term Notebook Observation"
+    )
+
+else:
+
+    st.info(
+        "Portfolio demonstration using synthetic data. "
+        "These are not actual school statistics."
+    )
+
+st.caption(
+    f"Selected records: {len(filtered):,} | "
+    f"Grades: {len(grades)} | "
+    f"Sections: {len(sections)} | "
+    f"Target: {benchmark}%"
+)
+
+st.divider()
+
+
+# ==========================================
+# 11. EXECUTIVE OVERVIEW
+# ==========================================
+
+if page == "Executive Overview":
+
+    st.header("Executive Performance Summary")
+
+    a, b, c, d = st.columns(4)
+
+    a.metric("Expected Notebooks", f"{expected:,.0f}")
+
+    b.metric("Collected Notebooks", f"{collected:,.0f}")
+
+    c.metric("Pending Notebooks", f"{pending:,.0f}")
+
+    d.metric(
+        "Collection Compliance",
+        f"{collection_rate:.2f}%",
+        delta=f"{collection_rate-benchmark:.2f} pp"
+    )
+
+    a, b, c, d = st.columns(4)
+
+    a.metric("Handwriting", f"{hw:.2f}%")
+
+    b.metric("Presentation Quality", f"{pq:.2f}%")
+
+    c.metric("Split-Up Compliance", f"{su:.2f}%")
+
+    d.metric(
+        "Overall Quality",
+        f"{overall:.2f}%",
+        delta=f"{overall-benchmark:.2f} pp"
+    )
+
+    st.divider()
+
+    left, right = st.columns([2, 1])
+
+    with left:
+
+        scores["Status"] = np.where(
+
+            scores["Score"].isna(),
+            "Unavailable",
+
+            np.where(
+                scores["Score"] >= benchmark,
+                "Achieved",
+                "Below Target"
+            )
+
+        )
+
+        fig = px.bar(
+
+            scores,
+
+            x="Parameter",
+
+            y="Score",
+
+            text="Score",
+
+            color="Status",
+
+            color_discrete_map={
+
+                "Achieved": "#16A34A",
+                "Below Target": "#DC2626",
+                "Unavailable": "#94A3B8"
+
+            },
+
+            title="Performance Against Benchmark"
+
+        )
+
+        fig.update_traces(
+            texttemplate="%{text:.1f}%"
+        )
+
+        fig.add_hline(
+            y=benchmark,
+            line_dash="dash",
+            annotation_text="Benchmark"
+        )
+
+        fig.update_yaxes(range=[0, 105])
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    with right:
+
+        if expected > 0:
+
+            fig = px.pie(
+
+                names=["Collected", "Pending"],
+
+                values=[collected, pending],
+
+                hole=0.65,
+
+                color_discrete_sequence=[
+                    "#2563EB", "#CBD5E1"
+                ],
+
+                title="Notebook Collection"
+
+            )
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+    st.subheader("Key Academic Insights")
+
+    quality_scores = {
+        "Handwriting": hw,
+        "Presentation Quality": pq,
+        "Split-Up Compliance": su
+    }
+
+    best = max(
+        quality_scores,
+        key=quality_scores.get
+    )
+
+    weakest = min(
+        quality_scores,
+        key=quality_scores.get
+    )
+
+    st.success(
+        f"Strongest quality parameter: {best} "
+        f"({quality_scores[best]:.2f}%)."
+    )
+
+    st.warning(
+        f"Priority improvement area: {weakest} "
+        f"({quality_scores[weakest]:.2f}%)."
+    )
+
+    if pending > 0:
+
+        st.info(
+            f"{pending:,.0f} notebooks remain pending."
+        )
+
+
+# ==========================================
+# 12. GRADE, SECTION, SUBJECT ANALYSIS
+# ==========================================
+
+elif page in [
+
+    "Grade Analysis",
+    "Section Analysis",
+    "Subject Analysis"
+
+]:
+
+    category = page.split()[0]
+
+    st.header(page)
+
+    result = summarise(filtered, category)
+
+    parameters = st.multiselect(
+
+        "Display Performance Parameters",
+
+        PARAMETERS,
+
+        default=PARAMETERS
+
+    )
+
+    if parameters:
+
+        st.plotly_chart(
+
+            performance_chart(
+                result,
+                category,
+                parameters
+            ),
+
+            use_container_width=True
+
+        )
+
+    st.subheader("Detailed Performance Table")
+
+    st.dataframe(
+
+        result.round(2),
+
+        use_container_width=True,
+
+        hide_index=True
+
+    )
+
+    ranked = result.sort_values(
+        "Overall Quality",
+        ascending=False
+    )
+
+    if not ranked.empty:
+
+        left, right = st.columns(2)
+
+        left.success(
+
+            f"Highest Overall Quality: "
+            f"{ranked.iloc[0][category]} — "
+            f"{ranked.iloc[0]['Overall Quality']:.2f}%"
+
+        )
+
+        right.warning(
+
+            f"Lowest Overall Quality: "
+            f"{ranked.iloc[-1][category]} — "
+            f"{ranked.iloc[-1]['Overall Quality']:.2f}%"
+
+        )
+
+
+# ==========================================
+# 13. DETAILED COMPARISON
+# ==========================================
+
+elif page == "Detailed Comparison":
+
+    st.header("Comparative Performance Analytics")
+
+    category = st.selectbox(
+        "Compare By",
+        ["Grade", "Section", "Subject"]
+    )
+
+    result = summarise(filtered, category)
+
+    available = result[category].tolist()
+
+    selected = st.multiselect(
+
+        "Select Groups to Compare",
+
+        available,
+
+        default=available[:2]
+
+    )
+
+    comparison = result[
+        result[category].isin(selected)
+    ]
+
+    if not comparison.empty:
+
+        st.plotly_chart(
+
+            performance_chart(
+                comparison,
+                category,
+                PARAMETERS
+            ),
+
+            use_container_width=True
+
+        )
+
+        st.dataframe(
+            comparison.round(2),
+            hide_index=True,
+            use_container_width=True
+        )
+
+    else:
+
+        st.info("Select groups to compare.")
+
+
+# ==========================================
+# 14. PERFORMANCE HEATMAP
+# ==========================================
+
+elif page == "Performance Heatmap":
+
+    st.header("Grade vs Subject Heatmap")
+
+    parameter = st.selectbox(
+        "Performance Parameter",
+        PARAMETERS + ["Overall Quality"]
+    )
+
+    if parameter == "Collection":
+
+        pivot_data = filtered.groupby(
+            ["Grade", "Subject"],
+            as_index=False
+        )[[
+            "Notebooks Collected",
+            "Total Strength"
+        ]].sum()
+
+        pivot_data["Collection"] = np.where(
+
+            pivot_data["Total Strength"] > 0,
+
+            100 * pivot_data["Notebooks Collected"] /
+            pivot_data["Total Strength"],
+
+            np.nan
+
+        )
+
+    else:
+
+        pivot_data = filtered
+
+    matrix = pivot_data.pivot_table(
+
+        index="Grade",
+
+        columns="Subject",
+
+        values=parameter,
+
+        aggfunc="mean"
+
+    )
+
+    matrix = matrix.reindex(
+        sort_grades(matrix.index.tolist())
+    )
+
+    if matrix.empty:
+
+        st.info(
+            "Insufficient data for this heatmap."
+        )
+
+    else:
+
+        fig = px.imshow(
+
+            matrix,
+
+            text_auto=".1f",
+
+            color_continuous_scale="RdYlGn",
+
+            zmin=0,
+
+            zmax=100,
+
+            aspect="auto",
+
+            title=f"{parameter} Performance (%)"
+
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+        st.caption(
+            "Blank cells indicate missing or "
+            "non-applicable combinations."
+        )
+
+
+# ==========================================
+# 15. RANKINGS
+# ==========================================
+
+elif page == "Rankings":
+
+    st.header("Academic Performance Rankings")
+
+    category = st.selectbox(
+
+        "Ranking Category",
+
+        ["Grade", "Section", "Subject"]
+
+    )
+
+    parameter = st.selectbox(
+
+        "Rank By",
+
+        PARAMETERS + ["Overall Quality"]
+
+    )
+
+    result = summarise(
+        filtered,
+        category
+    ).dropna(
+        subset=[parameter]
+    )
+
+    result = result.sort_values(
+
+        parameter,
+
+        ascending=False
+
+    )
+
+    result["Rank"] = result[parameter].rank(
+
+        method="min",
+
+        ascending=False
+
+    ).astype(int)
+
+    result["Performance Level"] = (
+        result[parameter].apply(classify)
+    )
+
+    left, right = st.columns(2)
+
+    with left:
+
+        st.subheader("Top 5 Performers")
+
+        st.dataframe(
+
+            result.head(5)[[
+
+                "Rank",
+                category,
+                parameter,
+                "Performance Level"
+
+            ]].round(2),
+
+            hide_index=True
+
+        )
+
+    with right:
+
+        st.subheader("Bottom 5 Performers")
+
+        st.dataframe(
+
+            result.tail(5)[[
+
+                "Rank",
+                category,
+                parameter,
+                "Performance Level"
+
+            ]].round(2),
+
+            hide_index=True
+
+        )
+
+    fig = px.bar(
+
+        result,
+
+        x=parameter,
+
+        y=category,
+
+        orientation="h",
+
+        color=parameter,
+
+        color_continuous_scale="RdYlGn",
+
+        range_color=[0, 100]
+
+    )
+
+    fig.update_yaxes(
+        autorange="reversed"
+    )
+
+    fig.update_xaxes(
+        range=[0, 100]
     )
 
     st.plotly_chart(
         fig,
-        use_container_width=True,
-        key=key
+        use_container_width=True
     )
+
+
+# ==========================================
+# 16. SMART ACADEMIC INSIGHTS
+# ==========================================
+
+elif page == "Smart Insights":
+
+    st.header("Smart Academic Intelligence")
+
+    achieved = int(
+
+        (scores["Score"] >= benchmark).sum()
+
+    )
+
+    below = int(
+
+        (scores["Score"] < benchmark).sum()
+
+    )
+
+    a, b, c = st.columns(3)
+
+    a.metric("Parameters Meeting Target", achieved)
+
+    b.metric("Parameters Below Target", below)
+
+    c.metric("Pending Notebooks", f"{pending:,.0f}")
+
+    st.subheader("Performance Gap Analysis")
+
+    for _, row in scores.iterrows():
+
+        score = row["Score"]
+
+        parameter = row["Parameter"]
+
+        if pd.isna(score):
+
+            st.info(f"{parameter}: unavailable.")
+
+            continue
+
+        gap = benchmark - score
+
+        if gap > 0:
+
+            st.warning(
+
+                f"{parameter}: {score:.2f}% — "
+                f"{gap:.2f} percentage points "
+                "below the benchmark."
+
+            )
+
+        else:
+
+            st.success(
+
+                f"{parameter}: {score:.2f}% — "
+                "benchmark achieved."
+
+            )
+
+        st.progress(
+            min(max(float(score) / 100, 0.0), 1.0)
+        )
+
+    st.subheader("Recommended Academic Interventions")
+
+    if hw < benchmark:
+
+        st.write(
+            "• Introduce handwriting practice "
+            "and periodic notebook reviews."
+        )
+
+    if pq < benchmark:
+
+        st.write(
+            "• Standardise notebook presentation "
+            "and correction guidelines."
+        )
+
+    if su < benchmark:
+
+        st.write(
+            "• Review lesson-plan alignment and "
+            "conduct split-up compliance checks."
+        )
+
+    if collection_rate < benchmark:
+
+        st.write(
+            "• Follow up on pending notebooks "
+            "with the concerned departments."
+        )
+
+
+# ==========================================
+# 17. DATA EXPLORER
+# ==========================================
+
+elif page == "Data Explorer":
+
+    st.header("Interactive Academic Data Explorer")
 
     st.dataframe(
-        a.round(2),
+
+        filtered.round(2),
+
         use_container_width=True,
+
         hide_index=True
+
     )
 
-    rank = a.dropna(
-        subset=["Overall Quality"]
-    ).sort_values("Overall Quality", ascending=False)
+    index = st.selectbox(
 
-    if not rank.empty:
-        c1, c2 = st.columns(2)
+        "Pivot Table Rows",
 
-        c1.metric(
-            "Highest Overall Quality",
-            str(rank.iloc[0][dimension]),
-            f"{rank.iloc[0]['Overall Quality']:.1f}%",
-            delta_color="off"
-        )
+        ["Grade", "Section", "Subject"]
 
-        c2.metric(
-            "Lowest Overall Quality",
-            str(rank.iloc[-1][dimension]),
-            f"{rank.iloc[-1]['Overall Quality']:.1f}%",
-            delta_color="off"
-        )
-
-
-# ADVANCED_PIE_BAR_ANALYSIS_START
-
-def detailed_visual_analysis(data, dimension, key):
-
-    st.divider()
-    st.subheader(f"Comprehensive {dimension}-wise Analysis")
-
-    summary = aggregate(data, [dimension])
-
-    if dimension == "Grade":
-        summary = summary.sort_values(
-            "Grade",
-            key=lambda x: x.map(grade_order)
-        )
-
-    if summary.empty:
-        st.info("No data available for selected filters.")
-        return
-
-    parameter = st.selectbox(
-        "Select Performance Parameter",
-        all_metrics + ["Overall Quality"],
-        key=f"{key}_parameter"
     )
 
-    chart_data = summary.dropna(subset=[parameter])
+    columns = st.selectbox(
 
-    # INTERACTIVE BAR GRAPH
+        "Pivot Table Columns",
 
-    st.markdown("### Comparative Performance Bar Graph")
-
-    fig_bar = px.bar(
-        chart_data,
-        x=dimension,
-        y=parameter,
-        text_auto=".1f",
-        title=f"{dimension}-wise {parameter}",
-        color_discrete_sequence=["#2563EB"]
-    )
-
-    fig_bar.add_hline(
-        y=target,
-        line_dash="dash",
-        line_color="red",
-        annotation_text=f"Benchmark: {target}%"
-    )
-
-    fig_bar.update_traces(
-        textposition="outside",
-        textfont=dict(size=17),
-        hovertemplate="%{x}<br>Score: %{y:.2f}%"
-    )
-
-    fig_bar.update_layout(
-        height=580,
-        font=dict(size=17),
-        title_font=dict(size=25),
-        xaxis_tickfont=dict(size=15),
-        yaxis_tickfont=dict(size=15),
-        yaxis_ticksuffix="%",
-        yaxis_range=[0, max(110, chart_data[parameter].max() + 10)]
-        if not chart_data.empty else [0, 110],
-        hovermode="closest"
-    )
-
-    st.plotly_chart(
-        fig_bar,
-        use_container_width=True,
-        key=f"{key}_advanced_bar",
-        config={
-            "displayModeBar": True,
-            "displaylogo": False,
-            "scrollZoom": True
-        }
-    )
-
-    # PIE CHARTS
-
-    st.markdown("### Notebook Collection Distribution")
-
-    left, right = st.columns(2)
-
-    with left:
-
-        collected_data = summary[
-            summary["Notebooks Collected"] > 0
+        [
+            col for col in
+            ["Grade", "Section", "Subject"]
+            if col != index
         ]
 
-        if not collected_data.empty:
-
-            fig_pie = px.pie(
-                collected_data,
-                names=dimension,
-                values="Notebooks Collected",
-                title=f"Collected Notebooks by {dimension}",
-                hole=0.35
-            )
-
-            fig_pie.update_traces(
-                textposition="inside",
-                textinfo="percent+label",
-                textfont_size=15,
-                pull=[0.02] * len(collected_data)
-            )
-
-            fig_pie.update_layout(
-                height=520,
-                font=dict(size=16),
-                title_font=dict(size=22)
-            )
-
-            st.plotly_chart(
-                fig_pie,
-                use_container_width=True,
-                key=f"{key}_distribution_pie"
-            )
-
-    with right:
-
-        collected = summary["Notebooks Collected"].sum()
-        expected = summary["Total Strength"].sum()
-        remaining = expected - collected
-
-        if expected > 0 and remaining >= 0:
-
-            fig_status = px.pie(
-                names=["Collected", "Not Collected"],
-                values=[collected, remaining],
-                hole=0.55,
-                title="Collection Compliance",
-                color_discrete_sequence=[
-                    "#0D9488", "#EF4444"
-                ]
-            )
-
-            fig_status.update_traces(
-                textinfo="label+percent",
-                textfont_size=17
-            )
-
-            fig_status.update_layout(
-                height=520,
-                font=dict(size=16),
-                title_font=dict(size=22)
-            )
-
-            st.plotly_chart(
-                fig_status,
-                use_container_width=True,
-                key=f"{key}_compliance_pie"
-            )
-
-    # INDIVIDUAL CATEGORY PIE CHART
-
-    st.markdown(f"### Individual {dimension} Analysis")
-
-    selected = st.selectbox(
-        f"Select {dimension}",
-        summary[dimension].tolist(),
-        key=f"{key}_individual"
-    )
-
-    individual = summary[
-        summary[dimension] == selected
-    ].iloc[0]
-
-    collected = individual["Notebooks Collected"]
-    expected = individual["Total Strength"]
-
-    c1, c2, c3 = st.columns(3)
-
-    c1.metric("Expected Notebooks", f"{expected:,.0f}")
-    c2.metric("Collected Notebooks", f"{collected:,.0f}")
-
-    c3.metric(
-        "Collection Rate",
-        f"{individual['Collection']:.1f}%"
-    )
-
-    left, right = st.columns(2)
-
-    with left:
-
-        if expected > 0 and 0 <= collected <= expected:
-
-            fig_individual = px.pie(
-                names=["Collected", "Not Collected"],
-                values=[collected, expected-collected],
-                hole=0.40,
-                title=f"{selected}: Notebook Collection",
-                color_discrete_sequence=[
-                    "#0D9488", "#EF4444"
-                ]
-            )
-
-            fig_individual.update_traces(
-                textinfo="label+percent",
-                textfont_size=16
-            )
-
-            fig_individual.update_layout(height=480)
-
-            st.plotly_chart(
-                fig_individual,
-                use_container_width=True,
-                key=f"{key}_individual_pie"
-            )
-
-    with right:
-
-        individual_metrics = pd.DataFrame({
-            "Parameter": all_metrics,
-            "Score": [
-                individual[m] for m in all_metrics
-            ]
-        })
-
-        fig_individual_bar = px.bar(
-            individual_metrics,
-            x="Parameter",
-            y="Score",
-            color="Parameter",
-            text_auto=".1f",
-            color_discrete_map=colors,
-            title=f"{selected}: Performance Profile"
-        )
-
-        fig_individual_bar.add_hline(
-            y=target,
-            line_dash="dash",
-            line_color="red"
-        )
-
-        fig_individual_bar.update_layout(
-            height=480,
-            font=dict(size=16),
-            yaxis_ticksuffix="%",
-            showlegend=False
-        )
-
-        st.plotly_chart(
-            fig_individual_bar,
-            use_container_width=True,
-            key=f"{key}_individual_bar"
-        )
-
-    # STACKED COLLECTION GRAPH
-
-    st.markdown("### Collected vs Not Collected")
-
-    stacked = summary.copy()
-
-    stacked["Not Collected"] = (
-        stacked["Total Strength"] -
-        stacked["Notebooks Collected"]
-    )
-
-    fig_stacked = px.bar(
-        stacked,
-        x=dimension,
-        y=["Notebooks Collected", "Not Collected"],
-        barmode="stack",
-        title=f"{dimension}-wise Collection Comparison",
-        color_discrete_sequence=[
-            "#0D9488", "#EF4444"
-        ]
-    )
-
-    fig_stacked.update_layout(
-        height=550,
-        font=dict(size=17),
-        title_font=dict(size=24),
-        legend_title_text="Collection Status"
-    )
-
-    st.plotly_chart(
-        fig_stacked,
-        use_container_width=True,
-        key=f"{key}_stacked"
-    )
-
-# ADVANCED_PIE_BAR_ANALYSIS_END
-
-
-tabs = st.tabs([
-    "Executive Summary",
-    "Grade Analysis",
-    "Section Analysis",
-    "Subject Analysis",
-    "Detailed Comparison",
-    "Heatmap",
-    "Rankings",
-    "Reports"
-])
-
-
-# PREMIUM_EXECUTIVE_START
-
-import plotly.graph_objects as go
-
-def premium_executive_dashboard(data, benchmark=80):
-
-    if data.empty:
-        st.info("No data available for selected filters.")
-        return
-
-    summary = aggregate(
-        data.assign(Overall_Group="Overall"),
-        ["Overall_Group"]
-    )
-
-    if summary.empty:
-        return
-
-    row = summary.iloc[0]
-
-    metrics = {
-        "Notebook Collection": row["Collection"],
-        "Handwriting": row["Handwriting"],
-        "Presentation Quality": row["Presentation Quality"],
-        "Split-Up Compliance": row["Split-Up Compliance"]
-    }
-
-    palette = {
-        "Notebook Collection": "#003B73",
-        "Handwriting": "#9B1B30",
-        "Presentation Quality": "#00695C",
-        "Split-Up Compliance": "#512DA8"
-    }
-
-
-    st.markdown("## Performance Summary")
-
-
-    expected = data["Total Strength"].sum()
-    collected = data["Notebooks Collected"].sum()
-
-    def format_percentage(value):
-        return (
-            f"{value:.2f}%"
-            if pd.notna(value)
-            else "N/A"
-        )
-
-    # FIRST ROW
-    c1, c2, c3 = st.columns(3)
-
-    c1.metric(
-        "Expected Notebooks",
-        f"{expected:,.0f}"
-    )
-
-    c2.metric(
-        "Collected Notebooks",
-        f"{collected:,.0f}"
-    )
-
-    c3.metric(
-        "Collection Compliance",
-        format_percentage(row["Collection"])
-    )
-
-    # SECOND ROW
-    c4, c5, c6 = st.columns(3)
-
-    c4.metric(
-        "Handwriting",
-        format_percentage(row["Handwriting"])
-    )
-
-    c5.metric(
-        "Presentation Quality",
-        format_percentage(row["Presentation Quality"])
-    )
-
-    c6.metric(
-        "Split-Up Compliance",
-        format_percentage(row["Split-Up Compliance"])
-    )
-
-
-
-
-    # AUTOMATIC PERFORMANCE INSIGHTS
-
-    valid_metrics = {
-        name: float(value)
-        for name, value in metrics.items()
-        if pd.notna(value)
-    }
-
-    if valid_metrics:
-
-        best = max(
-            valid_metrics,
-            key=valid_metrics.get
-        )
-
-        lowest = min(
-            valid_metrics,
-            key=valid_metrics.get
-        )
-
-        st.markdown("### Key Academic Insights")
-
-        c1, c2, c3 = st.columns(3)
-
-        c1.metric(
-            "Highest Scoring Parameter",
-            f"{valid_metrics[best]:.2f}%"
-        )
-        c1.success(best)
-
-        c2.metric(
-            "Priority Improvement Area",
-            f"{valid_metrics[lowest]:.2f}%"
-        )
-        c2.warning(lowest)
-
-        c3.metric(
-            "Overall Quality Score",
-            f"{row['Overall Quality']:.2f}%"
-        )
-
-    st.divider()
-
-    # PREMIUM OVERALL PERFORMANCE BAR GRAPH
-
-    st.markdown("## Overall Academic Performance")
-
-    labels = [
-        name for name, value in metrics.items()
-        if pd.notna(value)
-    ]
-
-    values = [
-        float(metrics[name])
-        for name in labels
-    ]
-
-    if not values:
-        return
-
-    fig_bar = go.Figure()
-
-    fig_bar.add_trace(
-        go.Bar(
-            x=labels,
-            y=values,
-            width=0.55,
-            marker=dict(
-                color=[
-                    palette[name]
-                    for name in labels
-                ],
-                line=dict(
-                    color=[
-                        palette[name]
-                        for name in labels
-                    ],
-                    width=2
-                )
-            ),
-            text=[
-                f"<b>{value:.2f}%</b>"
-                for value in values
-            ],
-            textposition="outside",
-            textfont=dict(
-                size=24,
-                family="Arial"
-            ),
-            cliponaxis=False,
-            hovertemplate=(
-                "<b>%{x}</b><br>"
-                "Performance: %{y:.2f}%"
-                "<extra></extra>"
-            )
-        )
-    )
-
-    fig_bar.add_hline(
-        y=benchmark,
-        line_dash="dash",
-        line_color="#C45100",
-        line_width=3,
-        annotation_text=(
-            f"<b>Benchmark: {benchmark}%</b>"
-        ),
-        annotation_font_size=18,
-        annotation_font_color="#C45100",
-        annotation_position="top right"
-    )
-
-    fig_bar.update_layout(
-        height=700,
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#FFFFFF",
-        showlegend=False,
-        bargap=0.35,
-        font=dict(
-            family="Arial",
-            size=18,
-            color="#002B5B"
-        ),
-        title=dict(
-            text="",
-            x=0.5,
-            font=dict(size=30)
-        ),
-        margin=dict(
-            l=75,
-            r=50,
-            t=100,
-            b=110
-        ),
-        hoverlabel=dict(
-            bgcolor="#002B5B",
-            font_size=18,
-            font_color="#FFFFFF"
-        ),
-        transition=dict(duration=500)
-    )
-
-    fig_bar.update_xaxes(
-        tickfont=dict(
-            size=18,
-            family="Arial Black"
-        ),
-        tickangle=0,
-        automargin=True,
-        showgrid=False
-    )
-
-    fig_bar.update_yaxes(
-        range=[0, max(115, max(values)+15)],
-        dtick=20,
-        ticksuffix="%",
-        tickfont=dict(size=17),
-        gridcolor="#E2E8F0",
-        title_text="Performance Percentage",
-        title_font=dict(size=19)
-    )
-
-    st.plotly_chart(
-        fig_bar,
-        use_container_width=True,
-        key="premium_executive_bar",
-        config={
-            "displaylogo": False,
-            "scrollZoom": True,
-            "toImageButtonOptions": {
-                "format": "png",
-                "filename": "Overall_Performance",
-                "scale": 3
-            }
-        }
-    )
-
-    st.divider()
-    st.markdown("## Parameter-wise Performance Analysis")
-
-    # FOUR SEPARATE DONUT CHARTS
-
-    def create_donut(name, value, color):
-
-        value = float(value)
-
-        fig = go.Figure(
-            data=[go.Pie(
-                labels=[
-                    "Achieved",
-                    "Remaining to 100%"
-                ],
-                values=[value, 100-value],
-                hole=0.68,
-                sort=False,
-                direction="clockwise",
-                marker=dict(
-                    colors=[color, "#E5EAF0"],
-                    line=dict(
-                        color="#FFFFFF",
-                        width=3
-                    )
-                ),
-                textinfo="none",
-                hovertemplate=(
-                    "%{label}: %{value:.2f}%"
-                    "<extra></extra>"
-                )
-            )]
-        )
-
-        fig.add_annotation(
-            text=f"<b>{value:.2f}%</b>",
-            x=0.5,
-            y=0.5,
-            showarrow=False,
-            font=dict(
-                size=34,
-                color=color,
-                family="Arial"
-            )
-        )
-
-        fig.update_layout(
-            title=dict(
-                text=f"<b>{name}</b>",
-                x=0.5,
-                font=dict(
-                    size=24,
-                    color="#002B5B"
-                )
-            ),
-            height=410,
-            showlegend=True,
-            legend=dict(
-                orientation="h",
-                x=0.5,
-                xanchor="center",
-                y=-0.08,
-                font=dict(size=16)
-            ),
-            margin=dict(
-                l=25, r=25, t=75, b=65
-            ),
-            paper_bgcolor="#FFFFFF",
-            plot_bgcolor="#FFFFFF"
-        )
-
-        return fig
-
-    columns = st.columns(2)
-
-    for i, (name, value) in enumerate(metrics.items()):
-
-        with columns[i % 2]:
-
-            if pd.notna(value) and 0 <= value <= 100:
-
-                fig = create_donut(
-                    name,
-                    value,
-                    palette[name]
-                )
-
-                st.plotly_chart(
-                    fig,
-                    use_container_width=True,
-                    key=f"executive_donut_{i}",
-                    config={
-                        "displaylogo": False,
-                        "toImageButtonOptions": {
-                            "format": "png",
-                            "scale": 3
-                        }
-                    }
-                )
-
-            else:
-                st.warning(f"{name}: Score unavailable.")
-
-    st.divider()
-
-
-    st.caption(
-        "Quality charts show average scores "
-        "out of 100%."
-        ""
-    )
-
-# PREMIUM_EXECUTIVE_END
-
-
-
-with tabs[0]:
-    premium_executive_dashboard(f, target)
-
-
-with tabs[1]:
-    bar_chart(f, "Grade", "Grade-wise Performance", "grade")
-
-with tabs[2]:
-    grade = st.selectbox(
-        "Select Grade",
-        ["All Grades"] + [g for g in grades if g in sg]
-    )
-
-    d = f if grade == "All Grades" else f[f["Grade"] == grade]
-
-    if not d.empty:
-        bar_chart(d, "Section", "Section-wise Performance", "section")
-
-with tabs[3]:
-    grade = st.selectbox(
-        "Grade for Subject Analysis",
-        ["All Grades"] + [g for g in grades if g in sg]
-    )
-
-    d = f if grade == "All Grades" else f[f["Grade"] == grade]
-
-    section = st.selectbox(
-        "Section for Subject Analysis",
-        ["All Sections"] + sorted(d["Section"].unique())
-    )
-
-    if section != "All Sections":
-        d = d[d["Section"] == section]
-
-    if not d.empty:
-        bar_chart(d, "Subject", "Subject-wise Performance", "subject")
-
-with tabs[4]:
-    dimension = st.selectbox(
-        "Compare by",
-        ["Grade", "Section", "Subject"]
-    )
-
-    options = f[dimension].unique().tolist()
-
-    chosen = st.multiselect(
-        "Select groups to compare",
-        options,
-        default=options[:2]
-    )
-
-    d = f[f[dimension].isin(chosen)]
-
-    if not d.empty:
-        bar_chart(
-            d, dimension,
-            "Side-by-Side Comparison",
-            "comparison"
-        )
-
-    st.subheader("Grade and Section Drill-down")
-
-    a = f.copy()
-    a["Grade - Section"] = a["Grade"] + " | " + a["Section"]
-
-    bar_chart(
-        a, "Grade - Section",
-        "Grade-Section Comparative Performance",
-        "drilldown"
-    )
-
-with tabs[5]:
-    parameter = st.selectbox(
-        "Heatmap Parameter", all_metrics
-    )
-
-    a = aggregate(f, ["Grade", "Subject"])
-
-    matrix = a.pivot(
-        index="Grade",
-        columns="Subject",
-        values=parameter
-    )
-
-    matrix = matrix.reindex(
-        sorted(matrix.index, key=grade_order)
-    )
-
-    fig = px.imshow(
-        matrix,
-        text_auto=".1f",
-        color_continuous_scale="RdYlGn",
-        zmin=0,
-        zmax=100,
-        aspect="auto",
-        title="Grade vs Subject Performance Heatmap"
-    )
-
-    fig.update_layout(height=650)
-
-    st.plotly_chart(fig, use_container_width=True)
-
-with tabs[6]:
-    dimension = st.selectbox(
-        "Ranking Category",
-        ["Grade", "Section", "Subject"]
     )
 
     parameter = st.selectbox(
-        "Rank by",
-        all_metrics + ["Overall Quality"]
+
+        "Pivot Table Value",
+
+        QUALITY + ["Overall Quality"]
+
     )
 
-    a = aggregate(f, [dimension])
-    a = a.dropna(subset=[parameter])
-    a = a.sort_values(parameter, ascending=False)
+    pivot = filtered.pivot_table(
 
-    a["Rank"] = a[parameter].rank(
-        ascending=False, method="min"
-    ).astype(int)
+        index=index,
 
-    fig = px.bar(
-        a,
-        x=parameter,
-        y=dimension,
-        orientation="h",
-        text_auto=".1f",
-        color=parameter,
-        color_continuous_scale="RdYlGn",
-        range_color=[0,100],
-        title="Performance Ranking"
+        columns=columns,
+
+        values=parameter,
+
+        aggfunc="mean"
+
     )
 
-    fig.update_yaxes(autorange="reversed")
-    fig.update_layout(height=600)
-
-    st.plotly_chart(fig, use_container_width=True)
-    st.dataframe(a.round(2), hide_index=True)
-
-with tabs[7]:
-    st.subheader("Filtered Observation Records")
-
-    safe_columns = [
-        "Grade", "Section", "Subject",
-        "Notebooks Collected", "Total Strength"
-    ] + metrics
-
-    report = f[safe_columns].copy()
+    st.subheader("Dynamic Pivot Table")
 
     st.dataframe(
-        report.round(2),
+
+        pivot.round(2),
+
+        use_container_width=True
+
+    )
+
+
+# ==========================================
+# 18. REPORTS AND DOWNLOADS
+# ==========================================
+
+elif page == "Reports & Downloads":
+
+    st.header("Academic Reports Centre")
+
+    st.dataframe(
+
+        filtered.round(2),
+
         use_container_width=True,
+
         hide_index=True
+
     )
 
     st.download_button(
-        "Download CSV Report",
-        report.to_csv(index=False),
-        "POMT_Filtered_Report.csv",
-        "text/csv"
+
+        "Download Filtered CSV Report",
+
+        filtered.to_csv(index=False).encode("utf-8"),
+
+        file_name="POMT_Filtered_Report.csv",
+
+        mime="text/csv"
+
     )
 
     buffer = io.BytesIO()
 
-    with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
-        report.to_excel(
-            writer, sheet_name="Detailed Data", index=False
+    with pd.ExcelWriter(
+
+        buffer,
+
+        engine="openpyxl"
+
+    ) as writer:
+
+        filtered.to_excel(
+
+            writer,
+
+            sheet_name="Observation Records",
+
+            index=False
+
         )
 
-        for dimension in ["Grade", "Section", "Subject"]:
-            aggregate(f, [dimension]).to_excel(
+        for category in [
+
+            "Grade",
+
+            "Section",
+
+            "Subject"
+
+        ]:
+
+            summarise(
+
+                filtered,
+
+                category
+
+            ).round(2).to_excel(
+
                 writer,
-                sheet_name=dimension + " Summary",
+
+                sheet_name=f"{category} Analysis",
+
                 index=False
+
             )
 
-        aggregate(f, ["Grade", "Section", "Subject"]).to_excel(
+        scores.to_excel(
+
             writer,
-            sheet_name="Detailed Comparison",
+
+            sheet_name="Benchmark Analysis",
+
             index=False
+
+        )
+
+        pd.DataFrame({
+
+            "Filter": [
+
+                "Grades",
+
+                "Sections",
+
+                "Subjects",
+
+                "Benchmark"
+
+            ],
+
+            "Selection": [
+
+                ", ".join(grades),
+
+                ", ".join(sections),
+
+                ", ".join(subjects),
+
+                str(benchmark)
+
+            ]
+
+        }).to_excel(
+
+            writer,
+
+            sheet_name="Applied Filters",
+
+            index=False
+
         )
 
     st.download_button(
-        "Download Excel Report",
-        buffer.getvalue(),
-        "POMT_Analysis_Report.xlsx",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+        "Download Complete Excel Report",
+
+        data=buffer.getvalue(),
+
+        file_name="POMT_Executive_Report.xlsx",
+
+        mime=(
+            "application/vnd.openxmlformats-"
+            "officedocument.spreadsheetml.sheet"
+        )
+
     )
 
+
+# ==========================================
+# 19. FOOTER
+# ==========================================
+
 st.divider()
+
 st.caption(
-    "POMT Academic Monitoring | "
-    "Open Minds – A Birla School, Kankarbagh"
+
+    "Calculation methodology: Collection compliance = "
+    "total collected notebooks / total expected notebooks. "
+    "Quality parameters use unweighted record averages. "
+    "Overall quality is the mean of the three quality parameters. "
+    "pp = percentage points."
+
 )
 
+st.caption(
 
+    "POMT Academic Intelligence Dashboard 5.0 | "
+    "Developed by Shubham Srivastava"
 
-# ADDITIONAL_VISUAL_ANALYSIS
-
-with tabs[1]:
-    detailed_visual_analysis(f, "Grade", "grade_extra")
-
-with tabs[2]:
-    detailed_visual_analysis(f, "Section", "section_extra")
-
-with tabs[3]:
-    detailed_visual_analysis(f, "Subject", "subject_extra")
-
-
-
-
-
-
-
-# BALANCED_FONT_START
-
-st.markdown("""
-<style>
-
-/* GENERAL TEXT */
-.stApp p, .stApp li {
-    font-size: 17px !important;
-    font-weight: 500 !important;
-    line-height: 1.5 !important;
-}
-
-/* SCHOOL HEADER */
-.school-name {
-    font-size: 42px !important;
-    font-weight: 800 !important;
-}
-
-.school-location {
-    font-size: 28px !important;
-    font-weight: 700 !important;
-}
-
-.dashboard-heading {
-    font-size: 32px !important;
-    font-weight: 800 !important;
-}
-
-.dashboard-subtitle {
-    font-size: 18px !important;
-    font-weight: 500 !important;
-}
-
-/* HEADINGS */
-h1 {
-    font-size: 34px !important;
-    font-weight: 800 !important;
-}
-
-h2 {
-    font-size: 28px !important;
-    font-weight: 700 !important;
-}
-
-h3 {
-    font-size: 23px !important;
-    font-weight: 700 !important;
-}
-
-h4 {
-    font-size: 20px !important;
-    font-weight: 600 !important;
-}
-
-/* KPI CARDS */
-[data-testid="stMetricValue"] {
-    font-size: 38px !important;
-    font-weight: 800 !important;
-}
-
-[data-testid="stMetricLabel"] p {
-    font-size: 18px !important;
-    font-weight: 600 !important;
-}
-
-[data-testid="stMetricDelta"] {
-    font-size: 16px !important;
-    font-weight: 600 !important;
-}
-
-/* NAVIGATION TABS */
-.stTabs [data-baseweb="tab"] {
-    min-height: 44px !important;
-    padding: 8px 12px !important;
-}
-
-[data-baseweb="tab"] p {
-    font-size: 16px !important;
-    font-weight: 600 !important;
-}
-
-/* SIDEBAR */
-[data-testid="stSidebar"] p,
-[data-testid="stSidebar"] label {
-    font-size: 16px !important;
-    font-weight: 600 !important;
-}
-
-[data-baseweb="select"] {
-    font-size: 16px !important;
-    font-weight: 500 !important;
-}
-
-/* GRAPH TITLES */
-.js-plotly-plot .gtitle {
-    font-size: 24px !important;
-    font-weight: 700 !important;
-}
-
-/* AXIS LABELS AND LEGENDS */
-.js-plotly-plot .xtick text,
-.js-plotly-plot .ytick text,
-.js-plotly-plot .legendtext {
-    font-size: 16px !important;
-    font-weight: 600 !important;
-}
-
-/* BAR GRAPH AND PIE CHART VALUES */
-.js-plotly-plot .bartext,
-.js-plotly-plot .slicetext {
-    font-size: 18px !important;
-    font-weight: 700 !important;
-}
-
-/* TABLES */
-.stApp table th {
-    font-size: 17px !important;
-    font-weight: 700 !important;
-}
-
-.stApp table td {
-    font-size: 16px !important;
-    font-weight: 500 !important;
-}
-
-/* BUTTONS */
-.stButton button,
-.stDownloadButton button {
-    font-size: 16px !important;
-    font-weight: 600 !important;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-# BALANCED_FONT_END
-
-
-
-# FINAL_KPI_STYLE_START
-
-st.markdown("""
-<style>
-
-[data-testid="stMetric"] {
-    border: 1px solid #DCE4EE;
-    border-radius: 12px;
-    padding: 16px;
-}
-
-[data-testid="stMetricValue"],
-[data-testid="stMetricValue"] *,
-[data-testid="stMetricValue"] p {
-    font-size: 36px !important;
-    font-weight: 800 !important;
-    color: #002B5B !important;
-}
-
-[data-testid="stMetricLabel"],
-[data-testid="stMetricLabel"] p {
-    font-size: 17px !important;
-    font-weight: 700 !important;
-}
-
-[data-testid="stMetricDelta"],
-[data-testid="stMetricDelta"] p {
-    font-size: 15px !important;
-    font-weight: 600 !important;
-}
-
-[data-testid="stCaptionContainer"] p {
-    font-size: 13px !important;
-    font-weight: 400 !important;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-# FINAL_KPI_STYLE_END
-
-
-
-# KPI_READABILITY_FIX_START
-
-st.markdown("""
-<style>
-
-[data-testid="stMetric"] {
-    padding: 18px !important;
-    border-radius: 12px !important;
-    min-height: 105px !important;
-}
-
-[data-testid="stMetricLabel"],
-[data-testid="stMetricLabel"] *,
-[data-testid="stMetricLabel"] p {
-    white-space: normal !important;
-    overflow: visible !important;
-    text-overflow: unset !important;
-    font-size: 17px !important;
-    font-weight: 700 !important;
-    line-height: 1.4 !important;
-    height: auto !important;
-}
-
-[data-testid="stMetricValue"],
-[data-testid="stMetricValue"] * {
-    font-size: 36px !important;
-    font-weight: 800 !important;
-}
-
-[data-testid="stMetricDelta"],
-[data-testid="stMetricDelta"] * {
-    font-size: 15px !important;
-}
-
-hr {
-    margin-top: 16px !important;
-    margin-bottom: 16px !important;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-# KPI_READABILITY_FIX_END
-
-
-
-# COMPACT_BANNER_START
-
-st.markdown("""
-<style>
-
-.school-banner {
-    width: 100% !important;
-    height: clamp(160px, 22vw, 260px) !important;
-    min-height: 0 !important;
-    max-height: 260px !important;
-    aspect-ratio: auto !important;
-    background-size: cover !important;
-    background-position: center 35% !important;
-    background-repeat: no-repeat !important;
-    padding: 0 !important;
-    margin-bottom: 12px !important;
-    border-radius: 12px !important;
-    overflow: hidden !important;
-}
-
-.school-header {
-    padding: 12px 10px !important;
-    margin-bottom: 8px !important;
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-# COMPACT_BANNER_END
+)
