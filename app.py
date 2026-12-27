@@ -550,41 +550,170 @@ scores["Benchmark Gap"] = (
 )
 
 
+
 # ==========================================
 # 10. DASHBOARD HEADER
 # ==========================================
 
+import base64
+import mimetypes
+import plotly.io as pio
 
-# SCHOOL BUILDING BANNER
+pio.templates.default = "plotly_white"
+pio.templates["plotly_white"].layout.font.size = 15
 
-st.image(
-    str(Path(__file__).parent / "assets" / "school_building.png"),
-    use_container_width=True
+st.markdown("""
+<style>
+
+/* Increase overall font size */
+
+html {
+    font-size: 17px;
+}
+
+[data-testid="stMarkdownContainer"] p {
+    font-size: 17px;
+    line-height: 1.5;
+}
+
+[data-testid="stSidebar"] label {
+    font-size: 16px;
+    font-weight: 500;
+}
+
+[data-testid="stMetricLabel"] p {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+[data-testid="stMetricValue"] {
+    font-size: 32px;
+    font-weight: 700;
+}
+
+h1 {
+    font-size: 34px !important;
+    font-weight: 800 !important;
+}
+
+h2 {
+    font-size: 27px !important;
+    font-weight: 700 !important;
+}
+
+h3 {
+    font-size: 22px !important;
+    font-weight: 600 !important;
+}
+
+/* School building banner */
+
+.school-banner {
+    width: 100%;
+    height: clamp(160px, 24vw, 260px);
+    object-fit: cover;
+    object-position: center 43%;
+    border-radius: 14px;
+    border-bottom: 5px solid #C9A227;
+    box-shadow: 0 5px 18px rgba(0,0,0,0.12);
+}
+
+/* School name */
+
+.school-name {
+    font-size: clamp(22px, 3vw, 34px);
+    font-weight: 800;
+    color: #123B63;
+    text-align: center;
+    margin-top: 20px;
+    margin-bottom: 12px;
+}
+
+/* Dashboard heading */
+
+.dashboard-heading {
+    font-size: clamp(20px, 2.8vw, 30px);
+    font-weight: 800;
+    text-align: center;
+    color: #123B63;
+    margin-top: 15px;
+    margin-bottom: 22px;
+}
+
+/* Golden separator */
+
+.gold-line {
+    height: 3px;
+    background-color: #C9A227;
+    margin: 15px 0;
+}
+
+/* Improve cards */
+
+[data-testid="stMetric"] {
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid #D6DFE8;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# Locate school image
+
+image_dir = Path(__file__).parent / "assets"
+
+school_images = sorted(
+    image_dir.glob("school_building.*")
 )
 
-st.title("POMT Notebook Observation Analysis")
+if school_images:
 
+    image_file = school_images[0]
 
-if mode == "Official School Dashboard":
-
-    st.caption(
-        "OPEN MINDS – A BIRLA SCHOOL, KANKARBAGH | "
-        "Post Mid-Term Notebook Observation"
+    image_type = (
+        mimetypes.guess_type(str(image_file))[0]
+        or "image/webp"
     )
 
-else:
+    encoded_image = base64.b64encode(
+        image_file.read_bytes()
+    ).decode()
 
-    st.info(
-        "Portfolio demonstration using synthetic data. "
-        "These are not actual school statistics."
+    st.markdown(
+        f"""
+        <img
+          src="data:{image_type};base64,{encoded_image}"
+          class="school-banner"
+          alt="School Building"
+        >
+        """,
+        unsafe_allow_html=True
     )
 
-st.caption(
-    f"Selected records: {len(filtered):,} | "
-    f"Grades: {len(grades)} | "
-    f"Sections: {len(sections)} | "
-    f"Target: {benchmark}%"
+# School name
+
+st.markdown(
+    """
+    <div class="school-name">
+        Open Minds A Birla School, Kankarbagh, Patna
+    </div>
+
+    <div class="gold-line"></div>
+
+    <div class="dashboard-heading">
+        POMT NOTEBOOK OBSERVATION ANALYSIS
+    </div>
+    """,
+    unsafe_allow_html=True
 )
+
+# Keep demonstration status visible in sidebar
+
+if mode == "Public Demo":
+
+    st.sidebar.caption("Data source: Synthetic demo")
 
 st.divider()
 
@@ -709,6 +838,150 @@ if page == "Executive Overview":
                 fig,
                 use_container_width=True
             )
+
+
+    # PARAMETER-WISE DOUGHNUT CHARTS
+
+    st.subheader("Parameter-wise Performance Analysis")
+
+    import plotly.graph_objects as go
+
+    def quality_donut(title, score, color):
+
+        score = float(score)
+
+        if not np.isfinite(score):
+            st.info(f"{title}: No valid data")
+            return
+
+        score = min(max(score, 0), 100)
+
+        fig = go.Figure(
+
+            data=[
+
+                go.Pie(
+
+                    labels=[
+                        "Achieved Score",
+                        "Remaining to 100%"
+                    ],
+
+                    values=[
+                        score,
+                        100-score
+                    ],
+
+                    hole=0.72,
+
+                    sort=False,
+
+                    marker=dict(
+                        colors=[color, "#E2E8F0"]
+                    ),
+
+                    textinfo="none",
+
+                    hovertemplate=(
+                        "%{label}: %{value:.2f}%"
+                        "<extra></extra>"
+                    )
+
+                )
+
+            ]
+
+        )
+
+        fig.update_layout(
+
+            title=dict(
+                text=title,
+                x=0.5,
+                font=dict(size=20)
+            ),
+
+            annotations=[
+
+                dict(
+
+                    text=f"<b>{score:.2f}%</b>",
+
+                    x=0.5,
+                    y=0.5,
+
+                    showarrow=False,
+
+                    font=dict(
+                        size=27,
+                        color=color
+                    )
+
+                )
+
+            ],
+
+            height=320,
+
+            margin=dict(
+                t=65,
+                b=50,
+                l=15,
+                r=15
+            ),
+
+            legend=dict(
+                orientation="h",
+                x=0.5,
+                xanchor="center",
+                y=-0.10
+            ),
+
+            paper_bgcolor="rgba(0,0,0,0)",
+
+            font=dict(size=14)
+
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+
+        quality_donut(
+            "Handwriting",
+            hw,
+            "#B91C1C"
+        )
+
+    with col2:
+
+        quality_donut(
+            "Presentation Quality",
+            pq,
+            "#0F766E"
+        )
+
+    with col3:
+
+        quality_donut(
+            "Split-Up Compliance",
+            su,
+            "#6D28D9"
+        )
+
+    st.caption(
+        "These charts represent average quality scores "
+        "and their remaining gap to 100%, "
+        "not the proportion of notebooks."
+    )
+
+    st.divider()
+
 
     st.subheader("Key Academic Insights")
 
