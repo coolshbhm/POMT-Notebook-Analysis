@@ -78,56 +78,59 @@ encoded_image = base64.b64encode(
 
 st.markdown(f"""
 <style>
+
 .school-banner {{
-    background-image:
-        linear-gradient(
-            rgba(5, 20, 50, 0.45),
-            rgba(5, 20, 50, 0.75)
-        ),
-        url("data:image/jpeg;base64,{encoded_image}");
-    background-size: cover;
+    background-image: url("data:image/jpeg;base64,{encoded_image}");
+    background-size: contain;
     background-position: center;
-    min-height: 340px;
-    border-radius: 18px;
-    padding: 30px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+    background-repeat: no-repeat;
+    background-color: white;
+    width: 100%;
+    aspect-ratio: 1200 / 630;
+    border-radius: 15px;
+    border-bottom: 5px solid #D4AF37;
+    box-shadow: 0 5px 18px rgba(0,0,0,0.12);
+}}
+
+.school-header {{
     text-align: center;
-    margin-bottom: 30px;
-    border-bottom: 6px solid #EAB308;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    padding: 25px 10px;
+    margin-bottom: 20px;
 }}
 
 .school-name {{
-    color: white;
+    color: #1F4E78;
     font-size: clamp(24px, 4vw, 38px);
     font-weight: 800;
     letter-spacing: 1px;
 }}
 
 .school-location {{
-    color: #FFD700;
+    color: #C69214;
     font-size: 24px;
     font-weight: 700;
-    letter-spacing: 4px;
+    letter-spacing: 5px;
+    margin-top: 8px;
 }}
 
 .dashboard-heading {{
-    color: white;
+    color: #1F4E78;
     font-size: clamp(20px, 3vw, 30px);
     font-weight: 700;
-    margin-top: 24px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 3px solid #D4AF37;
 }}
 
 .dashboard-subtitle {{
-    color: #E2E8F0;
-    font-size: 17px;
+    color: #64748B;
+    font-size: 18px;
     margin-top: 10px;
 }}
 </style>
 
-<div class="school-banner">
+<div class="school-banner"></div>
+<div class="school-header">
     <div class="school-name">
         OPEN MINDS – A BIRLA SCHOOL
     </div>
