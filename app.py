@@ -183,38 +183,11 @@ if mode == "Public Demo":
 
 else:
 
-    try:
-        expected_password = st.secrets.get("dashboard_password", "")
-    except Exception:
-        expected_password = ""
+    pass  # Authentication removed
 
-    if not expected_password:
-        st.warning(
-            "Configure dashboard_password in Streamlit Secrets "
-            "to enable official school data."
-        )
-        st.stop()
+    pass  # Authentication removed
 
-    if not st.session_state.get("authenticated", False):
-
-        password = st.text_input(
-            "Dashboard password",
-            type="password"
-        )
-
-        if st.button("Sign in"):
-
-            if hmac.compare_digest(
-                password,
-                str(expected_password)
-            ):
-                st.session_state.authenticated = True
-                st.rerun()
-
-            else:
-                st.error("Incorrect password.")
-
-        st.stop()
+    pass  # Authentication removed
 
     if st.sidebar.button("Sign out"):
         st.session_state.authenticated = False
