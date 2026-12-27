@@ -560,7 +560,332 @@ tabs = st.tabs([
     "Reports"
 ])
 
+
+# PREMIUM_EXECUTIVE_START
+
+import plotly.graph_objects as go
+
+def premium_executive_dashboard(data, benchmark=80):
+
+    if data.empty:
+        st.info("No data available for selected filters.")
+        return
+
+    summary = aggregate(data, [])
+
+    if summary.empty:
+        return
+
+    row = summary.iloc[0]
+
+    metrics = {
+        "Notebook Collection": row["Collection"],
+        "Handwriting": row["Handwriting"],
+        "Presentation Quality": row["Presentation Quality"],
+        "Split-Up Compliance": row["Split-Up Compliance"]
+    }
+
+    palette = {
+        "Notebook Collection": "#003B73",
+        "Handwriting": "#9B1B30",
+        "Presentation Quality": "#00695C",
+        "Split-Up Compliance": "#512DA8"
+    }
+
+    st.markdown("## Academic Performance Overview")
+
+    # FOUR SEPARATE DONUT CHARTS
+
+    def create_donut(name, value, color):
+
+        value = float(value)
+
+        fig = go.Figure(
+            data=[go.Pie(
+                labels=[
+                    "Achieved",
+                    "Remaining to 100%"
+                ],
+                values=[value, 100-value],
+                hole=0.68,
+                sort=False,
+                direction="clockwise",
+                marker=dict(
+                    colors=[color, "#E5EAF0"],
+                    line=dict(
+                        color="#FFFFFF",
+                        width=3
+                    )
+                ),
+                textinfo="none",
+                hovertemplate=(
+                    "%{label}: %{value:.2f}%"
+                    "<extra></extra>"
+                )
+            )]
+        )
+
+        fig.add_annotation(
+            text=f"<b>{value:.2f}%</b>",
+            x=0.5,
+            y=0.5,
+            showarrow=False,
+            font=dict(
+                size=34,
+                color=color,
+                family="Arial"
+            )
+        )
+
+        fig.update_layout(
+            title=dict(
+                text=f"<b>{name}</b>",
+                x=0.5,
+                font=dict(
+                    size=24,
+                    color="#002B5B"
+                )
+            ),
+            height=410,
+            showlegend=True,
+            legend=dict(
+                orientation="h",
+                x=0.5,
+                xanchor="center",
+                y=-0.08,
+                font=dict(size=16)
+            ),
+            margin=dict(
+                l=25, r=25, t=75, b=65
+            ),
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF"
+        )
+
+        return fig
+
+    columns = st.columns(2)
+
+    for i, (name, value) in enumerate(metrics.items()):
+
+        with columns[i % 2]:
+
+            if pd.notna(value) and 0 <= value <= 100:
+
+                fig = create_donut(
+                    name,
+                    value,
+                    palette[name]
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True,
+                    key=f"executive_donut_{i}",
+                    config={
+                        "displaylogo": False,
+                        "toImageButtonOptions": {
+                            "format": "png",
+                            "scale": 3
+                        }
+                    }
+                )
+
+            else:
+                st.warning(f"{name}: Score unavailable.")
+
+    st.divider()
+
+    # PREMIUM OVERALL PERFORMANCE BAR GRAPH
+
+    st.markdown("## Overall Academic Performance")
+
+    labels = [
+        name for name, value in metrics.items()
+        if pd.notna(value)
+    ]
+
+    values = [
+        float(metrics[name])
+        for name in labels
+    ]
+
+    if not values:
+        return
+
+    fig_bar = go.Figure()
+
+    fig_bar.add_trace(
+        go.Bar(
+            x=labels,
+            y=values,
+            width=0.55,
+            marker=dict(
+                color=[
+                    palette[name]
+                    for name in labels
+                ],
+                line=dict(
+                    color=[
+                        palette[name]
+                        for name in labels
+                    ],
+                    width=2
+                )
+            ),
+            text=[
+                f"<b>{value:.2f}%</b>"
+                for value in values
+            ],
+            textposition="outside",
+            textfont=dict(
+                size=24,
+                family="Arial"
+            ),
+            cliponaxis=False,
+            hovertemplate=(
+                "<b>%{x}</b><br>"
+                "Performance: %{y:.2f}%"
+                "<extra></extra>"
+            )
+        )
+    )
+
+    fig_bar.add_hline(
+        y=benchmark,
+        line_dash="dash",
+        line_color="#C45100",
+        line_width=3,
+        annotation_text=(
+            f"<b>Benchmark: {benchmark}%</b>"
+        ),
+        annotation_font_size=18,
+        annotation_font_color="#C45100",
+        annotation_position="top right"
+    )
+
+    fig_bar.update_layout(
+        height=700,
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        showlegend=False,
+        bargap=0.35,
+        font=dict(
+            family="Arial",
+            size=18,
+            color="#002B5B"
+        ),
+        title=dict(
+            text="<b>School Academic Performance</b>",
+            x=0.5,
+            font=dict(size=30)
+        ),
+        margin=dict(
+            l=75,
+            r=50,
+            t=100,
+            b=110
+        ),
+        hoverlabel=dict(
+            bgcolor="#002B5B",
+            font_size=18,
+            font_color="#FFFFFF"
+        ),
+        transition=dict(duration=500)
+    )
+
+    fig_bar.update_xaxes(
+        tickfont=dict(
+            size=18,
+            family="Arial Black"
+        ),
+        tickangle=0,
+        automargin=True,
+        showgrid=False
+    )
+
+    fig_bar.update_yaxes(
+        range=[0, max(115, max(values)+15)],
+        dtick=20,
+        ticksuffix="%",
+        tickfont=dict(size=17),
+        gridcolor="#E2E8F0",
+        title_text="Performance Percentage",
+        title_font=dict(size=19)
+    )
+
+    st.plotly_chart(
+        fig_bar,
+        use_container_width=True,
+        key="premium_executive_bar",
+        config={
+            "displaylogo": False,
+            "scrollZoom": True,
+            "toImageButtonOptions": {
+                "format": "png",
+                "filename": "Overall_Performance",
+                "scale": 3
+            }
+        }
+    )
+
+    # AUTOMATIC PERFORMANCE INSIGHTS
+
+    valid_metrics = {
+        name: float(value)
+        for name, value in metrics.items()
+        if pd.notna(value)
+    }
+
+    if valid_metrics:
+
+        best = max(
+            valid_metrics,
+            key=valid_metrics.get
+        )
+
+        lowest = min(
+            valid_metrics,
+            key=valid_metrics.get
+        )
+
+        st.markdown("### Key Academic Insights")
+
+        c1, c2, c3 = st.columns(3)
+
+        c1.metric(
+            "Highest Scoring Parameter",
+            f"{valid_metrics[best]:.2f}%"
+        )
+        c1.success(best)
+
+        c2.metric(
+            "Priority Improvement Area",
+            f"{valid_metrics[lowest]:.2f}%"
+        )
+        c2.warning(lowest)
+
+        c3.metric(
+            "Overall Quality Score",
+            f"{row['Overall Quality']:.2f}%"
+        )
+
+    st.caption(
+        "Quality donut charts represent average scores "
+        "against the maximum possible score of 100%. "
+        "They do not represent counts of compliant students."
+    )
+
+# PREMIUM_EXECUTIVE_END
+
+
 with tabs[0]:
+
+    # PREMIUM_EXECUTIVE_CALL_START
+    premium_executive_dashboard(f, target)
+    st.divider()
+    # PREMIUM_EXECUTIVE_CALL_END
+
     collected = f["Notebooks Collected"].sum()
     expected = f["Total Strength"].sum()
     rate = collected / expected * 100 if expected else float("nan")
