@@ -598,36 +598,54 @@ def premium_executive_dashboard(data, benchmark=80):
 
     st.markdown("## Performance Summary")
 
-    kpi_columns = st.columns(5)
 
+    expected = data["Total Strength"].sum()
     collected = data["Notebooks Collected"].sum()
 
-    kpi_columns[0].metric(
-        "Collected",
+    def format_percentage(value):
+        return (
+            f"{value:.2f}%"
+            if pd.notna(value)
+            else "N/A"
+        )
+
+    # FIRST ROW
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric(
+        "Expected Notebooks",
+        f"{expected:,.0f}"
+    )
+
+    c2.metric(
+        "Collected Notebooks",
         f"{collected:,.0f}"
     )
 
-    kpi_columns[1].metric(
-        "Collection",
-        f"{row['Collection']:.1f}%"
+    c3.metric(
+        "Collection Compliance",
+        format_percentage(row["Collection"])
     )
 
-    kpi_columns[2].metric(
+    # SECOND ROW
+    c4, c5, c6 = st.columns(3)
+
+    c4.metric(
         "Handwriting",
-        f"{row['Handwriting']:.1f}%"
+        format_percentage(row["Handwriting"])
     )
 
-    kpi_columns[3].metric(
+    c5.metric(
         "Presentation Quality",
-        f"{row['Presentation Quality']:.1f}%"
+        format_percentage(row["Presentation Quality"])
     )
 
-    kpi_columns[4].metric(
+    c6.metric(
         "Split-Up Compliance",
-        f"{row['Split-Up Compliance']:.1f}%"
+        format_percentage(row["Split-Up Compliance"])
     )
 
-    st.divider()
+
 
 
     # AUTOMATIC PERFORMANCE INSIGHTS
@@ -1315,3 +1333,49 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # FINAL_KPI_STYLE_END
+
+
+
+# KPI_READABILITY_FIX_START
+
+st.markdown("""
+<style>
+
+[data-testid="stMetric"] {
+    padding: 18px !important;
+    border-radius: 12px !important;
+    min-height: 105px !important;
+}
+
+[data-testid="stMetricLabel"],
+[data-testid="stMetricLabel"] *,
+[data-testid="stMetricLabel"] p {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    height: auto !important;
+}
+
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] * {
+    font-size: 36px !important;
+    font-weight: 800 !important;
+}
+
+[data-testid="stMetricDelta"],
+[data-testid="stMetricDelta"] * {
+    font-size: 15px !important;
+}
+
+hr {
+    margin-top: 16px !important;
+    margin-bottom: 16px !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# KPI_READABILITY_FIX_END
