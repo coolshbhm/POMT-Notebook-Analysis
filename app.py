@@ -597,6 +597,49 @@ def premium_executive_dashboard(data, benchmark=80):
 
     st.markdown("## Academic Performance Overview")
 
+    # AUTOMATIC PERFORMANCE INSIGHTS
+
+    valid_metrics = {
+        name: float(value)
+        for name, value in metrics.items()
+        if pd.notna(value)
+    }
+
+    if valid_metrics:
+
+        best = max(
+            valid_metrics,
+            key=valid_metrics.get
+        )
+
+        lowest = min(
+            valid_metrics,
+            key=valid_metrics.get
+        )
+
+        st.markdown("### Key Academic Insights")
+
+        c1, c2, c3 = st.columns(3)
+
+        c1.metric(
+            "Highest Scoring Parameter",
+            f"{valid_metrics[best]:.2f}%"
+        )
+        c1.success(best)
+
+        c2.metric(
+            "Priority Improvement Area",
+            f"{valid_metrics[lowest]:.2f}%"
+        )
+        c2.warning(lowest)
+
+        c3.metric(
+            "Overall Quality Score",
+            f"{row['Overall Quality']:.2f}%"
+        )
+
+    st.divider()
+
     # PREMIUM OVERALL PERFORMANCE BAR GRAPH
 
     st.markdown("## Overall Academic Performance")
@@ -835,47 +878,6 @@ def premium_executive_dashboard(data, benchmark=80):
 
     st.divider()
 
-
-    # AUTOMATIC PERFORMANCE INSIGHTS
-
-    valid_metrics = {
-        name: float(value)
-        for name, value in metrics.items()
-        if pd.notna(value)
-    }
-
-    if valid_metrics:
-
-        best = max(
-            valid_metrics,
-            key=valid_metrics.get
-        )
-
-        lowest = min(
-            valid_metrics,
-            key=valid_metrics.get
-        )
-
-        st.markdown("### Key Academic Insights")
-
-        c1, c2, c3 = st.columns(3)
-
-        c1.metric(
-            "Highest Scoring Parameter",
-            f"{valid_metrics[best]:.2f}%"
-        )
-        c1.success(best)
-
-        c2.metric(
-            "Priority Improvement Area",
-            f"{valid_metrics[lowest]:.2f}%"
-        )
-        c2.warning(lowest)
-
-        c3.metric(
-            "Overall Quality Score",
-            f"{row['Overall Quality']:.2f}%"
-        )
 
     st.caption(
         "Quality donut charts represent average scores "
