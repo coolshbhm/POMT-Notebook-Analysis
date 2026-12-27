@@ -771,7 +771,7 @@ def premium_executive_dashboard(data, benchmark=80):
             color="#002B5B"
         ),
         title=dict(
-            text="<b>School Academic Performance</b>",
+            text="",
             x=0.5,
             font=dict(size=30)
         ),
