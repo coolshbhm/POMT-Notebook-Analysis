@@ -832,80 +832,143 @@ with tabs[3]:
 
 
 
-# LARGE_FONT_UPGRADE
+
+
+
+
+# BALANCED_FONT_START
 
 st.markdown("""
 <style>
 
+/* GENERAL TEXT */
 .stApp p, .stApp li {
+    font-size: 17px !important;
+    font-weight: 500 !important;
+    line-height: 1.5 !important;
+}
+
+/* SCHOOL HEADER */
+.school-name {
+    font-size: 42px !important;
+    font-weight: 800 !important;
+}
+
+.school-location {
+    font-size: 28px !important;
+    font-weight: 700 !important;
+}
+
+.dashboard-heading {
+    font-size: 32px !important;
+    font-weight: 800 !important;
+}
+
+.dashboard-subtitle {
+    font-size: 18px !important;
+    font-weight: 500 !important;
+}
+
+/* HEADINGS */
+h1 {
+    font-size: 34px !important;
+    font-weight: 800 !important;
+}
+
+h2 {
+    font-size: 28px !important;
+    font-weight: 700 !important;
+}
+
+h3 {
+    font-size: 23px !important;
+    font-weight: 700 !important;
+}
+
+h4 {
+    font-size: 20px !important;
+    font-weight: 600 !important;
+}
+
+/* KPI CARDS */
+[data-testid="stMetricValue"] {
+    font-size: 38px !important;
+    font-weight: 800 !important;
+}
+
+[data-testid="stMetricLabel"] p {
+    font-size: 18px !important;
+    font-weight: 600 !important;
+}
+
+[data-testid="stMetricDelta"] {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+}
+
+/* NAVIGATION TABS */
+.stTabs [data-baseweb="tab"] {
+    min-height: 44px !important;
+    padding: 8px 12px !important;
+}
+
+[data-baseweb="tab"] p {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+}
+
+/* SIDEBAR */
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] label {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+}
+
+[data-baseweb="select"] {
+    font-size: 16px !important;
+    font-weight: 500 !important;
+}
+
+/* GRAPH TITLES */
+.js-plotly-plot .gtitle {
     font-size: 24px !important;
     font-weight: 700 !important;
 }
 
-h1 {
-    font-size: 48px !important;
-    font-weight: 900 !important;
-}
-
-h2 {
-    font-size: 38px !important;
-    font-weight: 900 !important;
-}
-
-h3 {
-    font-size: 32px !important;
-    font-weight: 800 !important;
-}
-
-.school-name {
-    font-size: 56px !important;
-    font-weight: 900 !important;
-}
-
-.school-location {
-    font-size: 38px !important;
-    font-weight: 800 !important;
-}
-
-.dashboard-heading {
-    font-size: 44px !important;
-    font-weight: 900 !important;
-}
-
-[data-testid="stMetricValue"] {
-    font-size: 56px !important;
-    font-weight: 900 !important;
-}
-
-[data-testid="stMetricLabel"] p {
-    font-size: 25px !important;
-    font-weight: 800 !important;
-}
-
-[data-baseweb="tab"] p {
-    font-size: 22px !important;
-    font-weight: 800 !important;
-}
-
-.js-plotly-plot .gtitle {
-    font-size: 32px !important;
-    font-weight: 900 !important;
-}
-
+/* AXIS LABELS AND LEGENDS */
 .js-plotly-plot .xtick text,
 .js-plotly-plot .ytick text,
 .js-plotly-plot .legendtext {
-    font-size: 22px !important;
-    font-weight: 800 !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
 }
 
+/* BAR GRAPH AND PIE CHART VALUES */
 .js-plotly-plot .bartext,
 .js-plotly-plot .slicetext {
-    font-size: 26px !important;
-    font-weight: 900 !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+}
+
+/* TABLES */
+.stApp table th {
+    font-size: 17px !important;
+    font-weight: 700 !important;
+}
+
+.stApp table td {
+    font-size: 16px !important;
+    font-weight: 500 !important;
+}
+
+/* BUTTONS */
+.stButton button,
+.stDownloadButton button {
+    font-size: 16px !important;
+    font-weight: 600 !important;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
-# LARGE_FONT_UPGRADE_END
+# BALANCED_FONT_END
