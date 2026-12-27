@@ -829,3 +829,83 @@ with tabs[2]:
 
 with tabs[3]:
     detailed_visual_analysis(f, "Subject", "subject_extra")
+
+
+
+# LARGE_FONT_UPGRADE
+
+st.markdown("""
+<style>
+
+.stApp p, .stApp li {
+    font-size: 24px !important;
+    font-weight: 700 !important;
+}
+
+h1 {
+    font-size: 48px !important;
+    font-weight: 900 !important;
+}
+
+h2 {
+    font-size: 38px !important;
+    font-weight: 900 !important;
+}
+
+h3 {
+    font-size: 32px !important;
+    font-weight: 800 !important;
+}
+
+.school-name {
+    font-size: 56px !important;
+    font-weight: 900 !important;
+}
+
+.school-location {
+    font-size: 38px !important;
+    font-weight: 800 !important;
+}
+
+.dashboard-heading {
+    font-size: 44px !important;
+    font-weight: 900 !important;
+}
+
+[data-testid="stMetricValue"] {
+    font-size: 56px !important;
+    font-weight: 900 !important;
+}
+
+[data-testid="stMetricLabel"] p {
+    font-size: 25px !important;
+    font-weight: 800 !important;
+}
+
+[data-baseweb="tab"] p {
+    font-size: 22px !important;
+    font-weight: 800 !important;
+}
+
+.js-plotly-plot .gtitle {
+    font-size: 32px !important;
+    font-weight: 900 !important;
+}
+
+.js-plotly-plot .xtick text,
+.js-plotly-plot .ytick text,
+.js-plotly-plot .legendtext {
+    font-size: 22px !important;
+    font-weight: 800 !important;
+}
+
+.js-plotly-plot .bartext,
+.js-plotly-plot .slicetext {
+    font-size: 26px !important;
+    font-weight: 900 !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# LARGE_FONT_UPGRADE_END
