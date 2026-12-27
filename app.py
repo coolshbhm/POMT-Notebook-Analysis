@@ -66,9 +66,83 @@ f = df[
     df["Subject"].isin(su)
 ].copy()
 
-st.title("OPEN MINDS – A BIRLA SCHOOL")
-st.subheader("Kankarbagh | POMT Notebook Analysis")
-st.caption("Interactive Academic Performance Dashboard")
+from pathlib import Path
+
+import base64
+
+image_path = Path(__file__).parent / "omk-building-og.jpg"
+
+encoded_image = base64.b64encode(
+    image_path.read_bytes()
+).decode()
+
+st.markdown(f"""
+<style>
+.school-banner {{
+    background-image:
+        linear-gradient(
+            rgba(5, 20, 50, 0.45),
+            rgba(5, 20, 50, 0.75)
+        ),
+        url("data:image/jpeg;base64,{encoded_image}");
+    background-size: cover;
+    background-position: center;
+    min-height: 340px;
+    border-radius: 18px;
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    margin-bottom: 30px;
+    border-bottom: 6px solid #EAB308;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+}}
+
+.school-name {{
+    color: white;
+    font-size: clamp(24px, 4vw, 38px);
+    font-weight: 800;
+    letter-spacing: 1px;
+}}
+
+.school-location {{
+    color: #FFD700;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 4px;
+}}
+
+.dashboard-heading {{
+    color: white;
+    font-size: clamp(20px, 3vw, 30px);
+    font-weight: 700;
+    margin-top: 24px;
+}}
+
+.dashboard-subtitle {{
+    color: #E2E8F0;
+    font-size: 17px;
+    margin-top: 10px;
+}}
+</style>
+
+<div class="school-banner">
+    <div class="school-name">
+        OPEN MINDS – A BIRLA SCHOOL
+    </div>
+    <div class="school-location">
+        KANKARBAGH
+    </div>
+    <div class="dashboard-heading">
+        POST MID-TERM NOTEBOOK OBSERVATION
+    </div>
+    <div class="dashboard-subtitle">
+        Academic Performance &amp; Analytics Dashboard
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
 
 if f.empty:
     st.warning("Please select valid filters.")
