@@ -259,7 +259,7 @@ if invalid_rows.any():
         "Please correct the dataset before proceeding."
     )
 
-    st.dataframe(df[invalid_rows])
+    percentage_dataframe(df[invalid_rows])
     st.stop()
 
 duplicate_count = int(df.duplicated().sum())
@@ -664,6 +664,33 @@ h3 {
 # Locate and crop school image
 
 from PIL import Image, ImageOps
+
+
+def percentage_dataframe(data, *args, **kwargs):
+    import pandas as pd
+
+    percentage_columns = [
+        "Handwriting",
+        "Presentation Quality",
+        "Split-Up Compliance",
+        "Collection",
+        "Collection Compliance",
+        "Overall Quality"
+    ]
+
+    if isinstance(data, pd.DataFrame):
+        formats = {
+            col: "{:.2f}%"
+            for col in percentage_columns
+            if col in data.columns
+        }
+
+        if formats:
+            data = data.style.format(formats, na_rep="—")
+
+    return st.dataframe(data, *args, **kwargs)
+
+
 
 image_dir = Path(__file__).parent / "assets"
 
@@ -1168,7 +1195,7 @@ elif page in [
 
     st.subheader("Detailed Performance Table")
 
-    st.dataframe(
+    percentage_dataframe(
 
         result.round(2),
 
@@ -1249,7 +1276,7 @@ elif page == "Detailed Comparison":
 
         )
 
-        st.dataframe(
+        percentage_dataframe(
             comparison.round(2),
             hide_index=True,
             use_container_width=True
@@ -1408,7 +1435,7 @@ elif page == "Rankings":
 
         st.subheader("Top 5 Performers")
 
-        st.dataframe(
+        percentage_dataframe(
 
             result.head(5)[[
 
@@ -1427,7 +1454,7 @@ elif page == "Rankings":
 
         st.subheader("Bottom 5 Performers")
 
-        st.dataframe(
+        percentage_dataframe(
 
             result.tail(5)[[
 
@@ -1580,7 +1607,7 @@ elif page == "Data Explorer":
 
     st.header("Interactive Academic Data Explorer")
 
-    st.dataframe(
+    percentage_dataframe(
 
         filtered.round(2),
 
@@ -1632,7 +1659,7 @@ elif page == "Data Explorer":
 
     st.subheader("Dynamic Pivot Table")
 
-    st.dataframe(
+    percentage_dataframe(
 
         pivot.round(2),
 
@@ -1649,7 +1676,7 @@ elif page == "Reports & Downloads":
 
     st.header("Academic Reports Centre")
 
-    st.dataframe(
+    percentage_dataframe(
 
         filtered.round(2),
 
