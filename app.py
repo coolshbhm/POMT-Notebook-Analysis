@@ -852,21 +852,28 @@ if page == "Executive Overview":
             )
 
 
+
     # PARAMETER-WISE DOUGHNUT CHARTS
+
+    st.divider()
 
     st.subheader("Parameter-wise Performance Analysis")
 
     import plotly.graph_objects as go
 
-    def quality_donut(title, score, color):
+    def create_quality_pie(title, score, color, chart_key):
 
         score = float(score)
 
         if not np.isfinite(score):
-            st.info(f"{title}: No valid data")
+
+            st.info(f"No valid data for {title}")
+
             return
 
-        score = min(max(score, 0), 100)
+        score = max(0.0, min(100.0, score))
+
+        remaining = 100.0 - score
 
         fig = go.Figure(
 
@@ -881,23 +888,48 @@ if page == "Executive Overview":
 
                     values=[
                         score,
-                        100-score
+                        remaining
                     ],
 
-                    hole=0.72,
+                    hole=0.65,
 
                     sort=False,
 
+                    direction="clockwise",
+
+                    rotation=0,
+
                     marker=dict(
-                        colors=[color, "#E2E8F0"]
+
+                        colors=[
+                            color,
+                            "#E2E8F0"
+                        ],
+
+                        line=dict(
+                            color="#FFFFFF",
+                            width=2
+                        )
+
                     ),
 
-                    textinfo="none",
+                    textinfo="percent",
+
+                    texttemplate="%{percent:.1%}",
+
+                    textposition="inside",
+
+                    textfont=dict(
+                        size=13,
+                        color="#334155"
+                    ),
 
                     hovertemplate=(
                         "%{label}: %{value:.2f}%"
                         "<extra></extra>"
-                    )
+                    ),
+
+                    showlegend=False
 
                 )
 
@@ -907,10 +939,15 @@ if page == "Executive Overview":
 
         fig.update_layout(
 
-            title=dict(
-                text=title,
-                x=0.5,
-                font=dict(size=20)
+            autosize=True,
+
+            height=310,
+
+            margin=dict(
+                t=15,
+                b=15,
+                l=15,
+                r=15
             ),
 
             annotations=[
@@ -920,7 +957,10 @@ if page == "Executive Overview":
                     text=f"<b>{score:.2f}%</b>",
 
                     x=0.5,
-                    y=0.5,
+                    y=0.53,
+
+                    xref="paper",
+                    yref="paper",
 
                     showarrow=False,
 
@@ -929,71 +969,125 @@ if page == "Executive Overview":
                         color=color
                     )
 
+                ),
+
+                dict(
+
+                    text="Achieved",
+
+                    x=0.5,
+                    y=0.42,
+
+                    xref="paper",
+                    yref="paper",
+
+                    showarrow=False,
+
+                    font=dict(
+                        size=12,
+                        color="#64748B"
+                    )
+
                 )
 
             ],
 
-            height=320,
-
-            margin=dict(
-                t=65,
-                b=50,
-                l=15,
-                r=15
-            ),
-
-            legend=dict(
-                orientation="h",
-                x=0.5,
-                xanchor="center",
-                y=-0.10
-            ),
-
             paper_bgcolor="rgba(0,0,0,0)",
 
-            font=dict(size=14)
+            plot_bgcolor="rgba(0,0,0,0)",
+
+            uniformtext_minsize=10,
+
+            uniformtext_mode="hide"
+
+        )
+
+        st.markdown(
+
+            f"### {title}"
 
         )
 
         st.plotly_chart(
+
             fig,
-            use_container_width=True
+
+            use_container_width=True,
+
+            key=chart_key,
+
+            config={
+
+                "displayModeBar": True,
+
+                "displaylogo": False,
+
+                "responsive": True
+
+            }
+
         )
+
+        st.write(
+            f"Achieved Score: {score:.2f}%"
+        )
+
+        st.write(
+            f"Remaining to 100%: {remaining:.2f}%"
+        )
+
+    # Display charts in three columns
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
 
-        quality_donut(
-            "Handwriting",
-            hw,
-            "#B91C1C"
+        create_quality_pie(
+
+            title="Handwriting",
+
+            score=hw,
+
+            color="#B91C1C",
+
+            chart_key="handwriting_pie_v5"
+
         )
 
     with col2:
 
-        quality_donut(
-            "Presentation Quality",
-            pq,
-            "#0F766E"
+        create_quality_pie(
+
+            title="Presentation Quality",
+
+            score=pq,
+
+            color="#0F766E",
+
+            chart_key="presentation_pie_v5"
+
         )
 
     with col3:
 
-        quality_donut(
-            "Split-Up Compliance",
-            su,
-            "#6D28D9"
+        create_quality_pie(
+
+            title="Split-Up Compliance",
+
+            score=su,
+
+            color="#6D28D9",
+
+            chart_key="splitup_pie_v5"
+
         )
 
     st.caption(
-        "These charts represent average quality scores "
-        "and their remaining gap to 100%, "
-        "not the proportion of notebooks."
+        "Coloured segments represent achieved average scores. "
+        "Grey segments represent the remaining gap to 100%."
     )
 
     st.divider()
-
 
     st.subheader("Key Academic Insights")
 
