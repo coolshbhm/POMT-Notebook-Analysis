@@ -571,7 +571,10 @@ def premium_executive_dashboard(data, benchmark=80):
         st.info("No data available for selected filters.")
         return
 
-    summary = aggregate(data, [])
+    summary = aggregate(
+        data.assign(Overall_Group="Overall"),
+        ["Overall_Group"]
+    )
 
     if summary.empty:
         return
