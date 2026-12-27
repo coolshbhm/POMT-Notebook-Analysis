@@ -13,7 +13,7 @@ from pathlib import Path
 # ==========================================
 
 st.set_page_config(
-    page_title="POMT Academic Intelligence",
+    page_title="POMT Notebook Observation Analysis",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -554,7 +554,7 @@ scores["Benchmark Gap"] = (
 # 10. DASHBOARD HEADER
 # ==========================================
 
-st.title("POMT Academic Intelligence Dashboard")
+st.title("POMT Notebook Observation Analysis")
 
 if mode == "Official School Dashboard":
 
