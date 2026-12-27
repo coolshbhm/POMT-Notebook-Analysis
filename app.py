@@ -773,6 +773,11 @@ def arrange_grade_order(df):
 
 
 def percentage_dataframe(data, *args, **kwargs):
+
+    column_config = dict(kwargs.get("column_config") or {})
+    column_config["Total Strength"] = "Total Notebook"
+    kwargs["column_config"] = column_config
+
     data = arrange_grade_order(data)
     import pandas as pd
 
