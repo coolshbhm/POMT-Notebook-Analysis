@@ -805,55 +805,15 @@ school_images = sorted(
     image_dir.glob("school_building.*")
 )
 
-if school_images:
 
-    with Image.open(school_images[0]) as original:
+# ==========================================
+# PREMIUM ROYAL PURPLE & ROSE GOLD HEADER
+# ==========================================
 
-        image = ImageOps.exif_transpose(
-            original
-        ).convert("RGB")
+from premium_header import render_premium_header
 
-        cropped_image = ImageOps.fit(
+render_premium_header()
 
-            image,
-
-            (1400, 400),
-
-            method=Image.Resampling.LANCZOS,
-
-            centering=(0.5, 0.43)
-
-        )
-
-    st.image(
-        cropped_image,
-        use_container_width=True
-    )
-
-# School name
-
-st.markdown(
-    '<div class="school-name">'
-    'Open Minds A Birla School, Kankarbagh, Patna'
-    '</div>',
-    unsafe_allow_html=True
-)
-
-# Golden separator
-
-st.markdown(
-    '<div class="gold-line"></div>',
-    unsafe_allow_html=True
-)
-
-# Dashboard heading
-
-st.markdown(
-    '<div class="dashboard-heading">'
-    'POMT NOTEBOOK OBSERVATION ANALYSIS'
-    '</div>',
-    unsafe_allow_html=True
-)
 
 # Keep demonstration status visible in sidebar
 
