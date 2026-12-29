@@ -1562,30 +1562,144 @@ elif page == "Rankings":
 
         )
 
-    fig = px.bar(
+    # HIGH-CONTRAST RANKING GRAPH
 
-        result,
+    import plotly.graph_objects as go
 
-        x=parameter,
+    def ranking_colour(score):
 
-        y=category,
+        if score >= 90:
+            return "#065F46"
 
-        orientation="h",
+        elif score >= 80:
+            return "#2563EB"
 
-        color=parameter,
+        elif score >= 70:
+            return "#7C3AED"
 
-        color_continuous_scale="RdYlGn",
+        elif score >= 50:
+            return "#EA580C"
 
-        range_color=[0, 100]
+        else:
+            return "#DC2626"
 
+    bar_colours = [
+        ranking_colour(score)
+        for score in result[parameter]
+    ]
+
+    fig = go.Figure()
+
+    fig.add_trace(
+        go.Bar(
+            x=result[parameter],
+            y=result[category],
+            orientation="h",
+
+            marker=dict(
+                color=bar_colours,
+                line=dict(
+                    color="#FFFFFF",
+                    width=1
+                )
+            ),
+
+            text=[
+                f"{score:.2f}%"
+                for score in result[parameter]
+            ],
+
+            textposition="outside",
+
+            textfont=dict(
+                size=14
+            ),
+
+            cliponaxis=False,
+
+            customdata=result["Rank"],
+
+            hovertemplate=(
+                "Rank: %{customdata}<br>"
+                + category + ": %{y}<br>"
+                + parameter + ": %{x:.2f}%"
+                + "<extra></extra>"
+            ),
+
+            showlegend=False
+        )
     )
 
-    fig.update_yaxes(
-        autorange="reversed"
-    )
+    # Add performance colour legend
+    legend_items = [
+        ("Excellent (90-100%)", "#065F46"),
+        ("Very Good (80-90%)", "#2563EB"),
+        ("Good (70-80%)", "#7C3AED"),
+        ("Needs Improvement (50-70%)", "#EA580C"),
+        ("Critical (Below 50%)", "#DC2626")
+    ]
 
-    fig.update_xaxes(
-        range=[0, 100]
+    for label, colour in legend_items:
+
+        fig.add_trace(
+            go.Bar(
+                x=[None],
+                y=[None],
+                name=label,
+                marker_color=colour,
+                orientation="h",
+                showlegend=True,
+                hoverinfo="skip"
+            )
+        )
+
+    fig.update_layout(
+
+        title=dict(
+            text=f"{category}-wise {parameter} Ranking",
+            font=dict(size=23),
+            x=0.5
+        ),
+
+        template="plotly_white",
+
+        height=max(450, len(result) * 42 + 180),
+
+        bargap=0.25,
+
+        font=dict(
+            size=14
+        ),
+
+        xaxis=dict(
+            title=f"{parameter} (%)",
+            range=[0, 112],
+            tickvals=[0, 20, 40, 60, 80, 100],
+            ticksuffix="%",
+            showgrid=True,
+            gridcolor="#E2E8F0"
+        ),
+
+        yaxis=dict(
+            title=category,
+            categoryorder="array",
+            categoryarray=result[category].tolist(),
+            autorange="reversed"
+        ),
+
+        legend=dict(
+            orientation="h",
+            y=-0.18,
+            x=0.5,
+            xanchor="center"
+        ),
+
+        margin=dict(
+            l=80,
+            r=80,
+            t=80,
+            b=120
+        )
     )
 
     st.plotly_chart(
