@@ -384,25 +384,40 @@ if st.sidebar.button("Reset All Filters"):
 
         st.session_state.pop(key, None)
 
-grades = st.sidebar.multiselect(
+selected_grade = st.sidebar.selectbox(
     "Grades",
-    grade_options,
-    default=grade_options,
+    ["All Grades"] + grade_options,
     key="grade_filter"
 )
 
-sections = st.sidebar.multiselect(
+grades = (
+    grade_options
+    if selected_grade == "All Grades"
+    else [selected_grade]
+)
+
+selected_section = st.sidebar.selectbox(
     "Sections",
-    section_options,
-    default=section_options,
+    ["All Sections"] + section_options,
     key="section_filter"
 )
 
-subjects = st.sidebar.multiselect(
+sections = (
+    section_options
+    if selected_section == "All Sections"
+    else [selected_section]
+)
+
+selected_subject = st.sidebar.selectbox(
     "Subjects",
-    subject_options,
-    default=subject_options,
+    ["All Subjects"] + subject_options,
     key="subject_filter"
+)
+
+subjects = (
+    subject_options
+    if selected_subject == "All Subjects"
+    else [selected_subject]
 )
 
 benchmark = st.sidebar.slider(
