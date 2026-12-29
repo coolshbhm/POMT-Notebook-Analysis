@@ -1988,8 +1988,143 @@ elif page == "Performance Heatmap":
 
         )
 
+        def apply_contrast_heatmap(fig):
+
+            import plotly.graph_objects as go
+
+            fig = go.Figure(fig)
+
+            colorscale = [
+
+                # Critical: 0-33%
+                [0.00, "#B91C1C"],
+                [0.33, "#B91C1C"],
+
+                # Needs improvement: 33-50%
+                [0.33, "#C2410C"],
+                [0.50, "#C2410C"],
+
+                # Developing: 50-65%
+                [0.50, "#6D28D9"],
+                [0.65, "#6D28D9"],
+
+                # Good: 65-80%
+                [0.65, "#1D4ED8"],
+                [0.80, "#1D4ED8"],
+
+                # Excellent: 80-100%
+                [0.80, "#047857"],
+                [1.00, "#047857"]
+            ]
+
+            for trace in fig.data:
+
+                if trace.type == "heatmap":
+
+                    trace.update(
+
+                        coloraxis=None,
+
+                        colorscale=colorscale,
+
+                        zmin=0,
+                        zmax=100,
+
+                        # Separate individual cells
+                        xgap=3,
+                        ygap=3,
+
+                        # Clear percentage labels
+                        texttemplate="%{z:.1f}%",
+
+                        textfont=dict(
+                            size=12,
+                            color="#FFFFFF"
+                        ),
+
+                        showscale=True,
+
+                        colorbar=dict(
+
+                            title=dict(
+                                text="Performance (%)",
+                                font=dict(size=13)
+                            ),
+
+                            tickvals=[
+                                16.5,
+                                41.5,
+                                57.5,
+                                72.5,
+                                90
+                            ],
+
+                            ticktext=[
+                                "0–<33 Critical",
+                                "33–<50 Improve",
+                                "50–<65 Developing",
+                                "65–<80 Good",
+                                "80–100 Excellent"
+                            ],
+
+                            thickness=20,
+                            len=0.85
+                        ),
+
+                        hoverongaps=False,
+
+                        hovertemplate=(
+                            "<b>%{y} | %{x}</b><br>"
+                            "Performance: %{z:.2f}%"
+                            "<extra></extra>"
+                        )
+                    )
+
+            fig.update_layout(
+
+                height=max(fig.layout.height or 0, 570),
+
+                paper_bgcolor="#FFFFFF",
+
+                # Blank cells
+                plot_bgcolor="#E9EDF3",
+
+                font=dict(
+                    family="Arial",
+                    size=13,
+                    color="#172554"
+                ),
+
+                title_font=dict(
+                    size=21,
+                    color="#172554"
+                ),
+
+                margin=dict(
+                    l=85,
+                    r=40,
+                    t=70,
+                    b=85
+                )
+            )
+
+            fig.update_xaxes(
+                showgrid=False,
+                zeroline=False,
+                tickangle=-30,
+                tickfont=dict(size=12)
+            )
+
+            fig.update_yaxes(
+                showgrid=False,
+                zeroline=False,
+                tickfont=dict(size=12)
+            )
+
+            return fig
+
         st.plotly_chart(
-            fig,
+            apply_contrast_heatmap(fig),
             use_container_width=True
         )
 
