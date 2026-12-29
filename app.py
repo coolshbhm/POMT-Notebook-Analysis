@@ -902,90 +902,315 @@ if page == "Executive Overview":
 
     st.divider()
 
+    # PREMIUM EXECUTIVE CHARTS
+
+    import plotly.graph_objects as go
+
     left, right = st.columns([2, 1])
+
+    parameter_colours = {
+        "Collection": "#2563EB",
+        "Handwriting": "#DC2626",
+        "Presentation Quality": "#0D9488",
+        "Split-Up Compliance": "#7C3AED"
+    }
+
+    scores["Status"] = np.where(
+        scores["Score"].isna(),
+        "Unavailable",
+        np.where(
+            scores["Score"] >= benchmark,
+            "Achieved",
+            "Below Target"
+        )
+    )
 
     with left:
 
-        scores["Status"] = np.where(
+        st.markdown("### Performance Against Benchmark")
 
-            scores["Score"].isna(),
-            "Unavailable",
+        fig = go.Figure()
 
-            np.where(
-                scores["Score"] >= benchmark,
-                "Achieved",
-                "Below Target"
+        fig.add_trace(
+            go.Bar(
+
+                x=scores["Parameter"],
+
+                y=scores["Score"],
+
+                marker=dict(
+                    color=[
+                        parameter_colours.get(p, "#64748B")
+                        for p in scores["Parameter"]
+                    ],
+                    line=dict(
+                        color="#FFFFFF",
+                        width=1.5
+                    )
+                ),
+
+                text=[
+                    f"<b>{v:.2f}%</b>"
+                    if pd.notna(v) else "N/A"
+                    for v in scores["Score"]
+                ],
+
+                textposition="outside",
+
+                textfont=dict(
+                    size=16,
+                    color="#0F172A"
+                ),
+
+                customdata=scores["Status"],
+
+                hovertemplate=(
+                    "<b>%{x}</b><br>"
+                    "Score: %{y:.2f}%<br>"
+                    "Status: %{customdata}"
+                    "<extra></extra>"
+                ),
+
+                showlegend=False,
+
+                cliponaxis=False
             )
-
-        )
-
-        fig = px.bar(
-
-            scores,
-
-            x="Parameter",
-
-            y="Score",
-
-            text="Score",
-
-            color="Status",
-
-            color_discrete_map={
-
-                "Achieved": "#16A34A",
-                "Below Target": "#DC2626",
-                "Unavailable": "#94A3B8"
-
-            },
-
-            title="Performance Against Benchmark"
-
-        )
-
-        fig.update_traces(
-            texttemplate="%{text:.1f}%"
         )
 
         fig.add_hline(
+
             y=benchmark,
+
             line_dash="dash",
-            annotation_text="Benchmark"
+
+            line_width=3,
+
+            line_color="#D97706",
+
+            annotation_text=f"<b>Target: {benchmark}%</b>",
+
+            annotation_font=dict(
+                size=14,
+                color="#92400E"
+            ),
+
+            annotation_position="top right"
         )
 
-        fig.update_yaxes(range=[0, 105])
+        fig.update_layout(
+
+            template="plotly_white",
+
+            height=470,
+
+            bargap=0.30,
+
+            font=dict(
+                family="Arial",
+                size=14,
+                color="#0F172A"
+            ),
+
+            xaxis=dict(
+                title="<b>Academic Parameters</b>",
+                tickfont=dict(
+                    size=12,
+                    color="#0F172A"
+                )
+            ),
+
+            yaxis=dict(
+                title="<b>Achievement (%)</b>",
+                range=[0, 115],
+                tickvals=[0, 20, 40, 60, 80, 100],
+                ticksuffix="%",
+                gridcolor="#E2E8F0"
+            ),
+
+            margin=dict(
+                l=60,
+                r=20,
+                t=45,
+                b=70
+            ),
+
+            paper_bgcolor="#FFFFFF",
+
+            plot_bgcolor="#FFFFFF"
+        )
 
         st.plotly_chart(
             fig,
-            use_container_width=True
+            use_container_width=True,
+            key="premium_benchmark_chart"
         )
+
+        for _, row in scores.iterrows():
+
+            if pd.isna(row["Score"]):
+
+                st.caption(
+                    f"{row['Parameter']}: Unavailable"
+                )
+
+            elif row["Score"] >= benchmark:
+
+                st.markdown(
+                    f"**{row['Parameter']}:** "
+                    f":green[Achieved]"
+                )
+
+            else:
+
+                gap = benchmark - row["Score"]
+
+                st.markdown(
+                    f"**{row['Parameter']}:** "
+                    f":red[Below Target by {gap:.2f} pp]"
+                )
 
     with right:
 
+        st.markdown("### Notebook Collection Status")
+
         if expected > 0:
 
-            fig = px.pie(
+            fig = go.Figure(
 
-                names=["Collected", "Pending"],
+                data=[
 
-                values=[collected, pending],
+                    go.Pie(
 
-                hole=0.65,
+                        labels=["Collected", "Pending"],
 
-                color_discrete_sequence=[
-                    "#2563EB", "#CBD5E1"
+                        values=[collected, pending],
+
+                        hole=0.68,
+
+                        sort=False,
+
+                        marker=dict(
+
+                            colors=[
+                                "#0D9488",
+                                "#EA580C"
+                            ],
+
+                            line=dict(
+                                color="#FFFFFF",
+                                width=3
+                            )
+                        ),
+
+                        textinfo="percent",
+
+                        texttemplate="<b>%{percent:.1%}</b>",
+
+                        textposition="inside",
+
+                        textfont=dict(
+                            size=17,
+                            color="#FFFFFF"
+                        ),
+
+                        hovertemplate=(
+                            "<b>%{label}</b><br>"
+                            "Notebooks: %{value:,.0f}<br>"
+                            "Share: %{percent:.2%}"
+                            "<extra></extra>"
+                        )
+                    )
+                ]
+            )
+
+            fig.update_layout(
+
+                template="plotly_white",
+
+                height=470,
+
+                font=dict(
+                    family="Arial",
+                    size=15,
+                    color="#0F172A"
+                ),
+
+                annotations=[
+
+                    dict(
+
+                        text=f"<b>{collection_rate:.2f}%</b>",
+
+                        x=0.5,
+
+                        y=0.55,
+
+                        showarrow=False,
+
+                        font=dict(
+                            size=28,
+                            color="#0D9488"
+                        )
+                    ),
+
+                    dict(
+
+                        text="<b>Collected</b>",
+
+                        x=0.5,
+
+                        y=0.43,
+
+                        showarrow=False,
+
+                        font=dict(
+                            size=15,
+                            color="#334155"
+                        )
+                    )
                 ],
 
-                title="Notebook Collection"
+                legend=dict(
+                    orientation="h",
+                    x=0.5,
+                    xanchor="center",
+                    y=-0.08,
+                    font=dict(size=14)
+                ),
 
+                margin=dict(
+                    l=15,
+                    r=15,
+                    t=40,
+                    b=60
+                ),
+
+                paper_bgcolor="#FFFFFF"
             )
 
             st.plotly_chart(
                 fig,
-                use_container_width=True
+                use_container_width=True,
+                key="premium_collection_chart"
             )
 
+            st.markdown(
+                f"**Collected Notebooks:** "
+                f":green[{collected:,.0f}]"
+            )
 
+            st.markdown(
+                f"**Pending Notebooks:** "
+                f":orange[{pending:,.0f}]"
+            )
+
+            st.markdown(
+                f"**Total Expected:** {expected:,.0f}"
+            )
+
+        else:
+
+            st.info("No notebook collection data available.")
 
     # PARAMETER-WISE DOUGHNUT CHARTS
 
