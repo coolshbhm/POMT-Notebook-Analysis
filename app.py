@@ -1522,14 +1522,7 @@ elif page == "Rankings":
 
         percentage_dataframe(
 
-            result.head(5)[[
-
-                "Rank",
-                category,
-                parameter,
-                "Performance Level"
-
-            ]].round(2),
+            result.head(5)[["Rank", category, parameter] + (["Performance Level"] if category != "Section" else [])].round(2),
 
             hide_index=True
 
@@ -1541,14 +1534,7 @@ elif page == "Rankings":
 
         percentage_dataframe(
 
-            result.tail(5)[[
-
-                "Rank",
-                category,
-                parameter,
-                "Performance Level"
-
-            ]].round(2),
+            result.tail(5)[["Rank", category, parameter] + (["Performance Level"] if category != "Section" else [])].round(2),
 
             hide_index=True
 
