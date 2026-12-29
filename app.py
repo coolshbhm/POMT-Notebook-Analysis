@@ -751,8 +751,15 @@ def percentage_dataframe(data, *args, **kwargs):
     column_config["Total Strength"] = "Total Notebook"
     kwargs["column_config"] = column_config
 
-    data = arrange_grade_order(data)
     import pandas as pd
+    if isinstance(data, pd.DataFrame) and "Rank" in data.columns:
+        data = data.sort_values(
+            by="Rank",
+            ascending=True,
+            kind="stable"
+        ).reset_index(drop=True)
+    else:
+        data = arrange_grade_order(data)
 
     percentage_columns = [
         "Handwriting",
