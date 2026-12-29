@@ -248,8 +248,8 @@ def premium_heatmap(
         margin=dict(
             l=100,
             r=25,
-            t=110,
-            b=100
+            t=85,
+            b=180
         ),
 
         hoverlabel=dict(
@@ -264,8 +264,8 @@ def premium_heatmap(
 
     fig.update_xaxes(
         title=None,
-        side="top",
-        tickangle=-45,
+        side="bottom",
+        tickangle=-40,
         tickfont=dict(
             size=13,
             color="#172554"
