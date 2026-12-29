@@ -1,0 +1,268 @@
+
+import streamlit as st
+import pandas as pd
+import plotly.graph_objects as go
+import re
+
+
+def render_grade_pie_charts(result):
+
+    # Performance parameters and colours
+    parameters = [
+        "Handwriting",
+        "Presentation Quality",
+        "Split-Up Compliance",
+        "Collection"
+    ]
+
+    colours = [
+        "#2563EB",
+        "#0F766E",
+        "#D97706",
+        "#7C3AED"
+    ]
+
+    required = ["Grade", "Overall Quality"] + parameters
+
+    missing = [
+        column for column in required
+        if column not in result.columns
+    ]
+
+    if missing:
+        st.warning(
+            "Pie charts unavailable. Missing columns: "
+            + ", ".join(missing)
+        )
+        return
+
+    data = result[required].copy()
+
+    if data.empty:
+        st.info("No grade data available.")
+        return
+
+    for parameter in parameters:
+        data[parameter] = pd.to_numeric(
+            data[parameter],
+            errors="coerce"
+        )
+
+    # Natural grade ordering
+    def grade_order(grade):
+
+        grade = str(grade).upper()
+
+        if grade in ["NURSERY", "PRE-NURSERY"]:
+            return -3
+
+        if grade in ["K1", "LKG", "KG-1"]:
+            return -2
+
+        if grade in ["K2", "UKG", "KG-2"]:
+            return -1
+
+        numbers = re.findall(r"\d+", grade)
+
+        return int(numbers[0]) if numbers else 999
+
+    data["_order"] = data["Grade"].apply(grade_order)
+
+    data = data.sort_values("_order")
+
+    st.divider()
+
+    st.subheader("Grade-wise Performance Pie Charts")
+
+    st.caption(
+        "Individual grade analysis across all four "
+        "academic performance parameters."
+    )
+
+    # Grade selection
+    available_grades = data["Grade"].tolist()
+
+    selected_grade = st.selectbox(
+        "Select Grade for Pie Chart Analysis",
+        ["All Grades"] + available_grades,
+        key="grade_pie_chart_selector"
+    )
+
+    if selected_grade != "All Grades":
+
+        data = data[
+            data["Grade"] == selected_grade
+        ]
+
+    # Common legend
+    st.markdown("""
+<div style="display:flex;flex-wrap:wrap;gap:20px;
+justify-content:center;padding:15px;
+background:#F3EAF8;border-radius:12px;
+color:#492675;font-weight:600;">
+<span>🔵 Handwriting</span>
+<span style="color:#0F766E;">● Presentation Quality</span>
+<span style="color:#D97706;">● Split-Up Compliance</span>
+<span style="color:#7C3AED;">● Collection</span>
+</div>
+""", unsafe_allow_html=True)
+
+    # Three charts per row
+    records = data.to_dict("records")
+
+    for start in range(0, len(records), 3):
+
+        columns = st.columns(3)
+
+        for col, row in zip(
+            columns,
+            records[start:start + 3]
+        ):
+
+            grade = str(row["Grade"])
+
+            values = [
+                row[parameter]
+                for parameter in parameters
+            ]
+
+            with col:
+
+                if any(
+                    pd.isna(v) or v < 0 or v > 100
+                    for v in values
+                ):
+                    st.warning(
+                        f"{grade}: Missing or invalid "
+                        "performance percentages."
+                    )
+                    continue
+
+                if sum(values) == 0:
+                    st.info(
+                        f"{grade}: All parameters are 0%."
+                    )
+                    continue
+
+                average = float(row["Overall Quality"])
+
+                fig = go.Figure(
+                    data=[
+                        go.Pie(
+                            labels=parameters,
+                            values=values,
+                            hole=0.58,
+                            sort=False,
+                            direction="clockwise",
+                            rotation=0,
+                            marker=dict(
+                                colors=colours,
+                                line=dict(
+                                    color="#FFFFFF",
+                                    width=3
+                                )
+                            ),
+                            text=[
+                                f"{value:.1f}%"
+                                for value in values
+                            ],
+                            textinfo="text",
+                            textposition="inside",
+                            insidetextfont=dict(
+                                size=14,
+                                color="white"
+                            ),
+                            hovertemplate=(
+                                "<b>%{label}</b><br>"
+                                "Performance: %{value:.2f}%<br>"
+                                "Relative slice share: "
+                                "%{percent}<extra></extra>"
+                            )
+                        )
+                    ]
+                )
+
+                fig.update_layout(
+
+                    title=dict(
+                        text=f"<b>{grade}</b>",
+                        x=0.5,
+                        xanchor="center",
+                        font=dict(
+                            size=22,
+                            color="#492675"
+                        )
+                    ),
+
+                    annotations=[
+                        dict(
+                            text=(
+                                f"<b>{average:.1f}%</b>"
+                                "<br>Overall Quality"
+                            ),
+                            x=0.5,
+                            y=0.5,
+                            font=dict(
+                                size=19,
+                                color="#492675"
+                            ),
+                            showarrow=False
+                        )
+                    ],
+
+                    showlegend=False,
+
+                    height=320,
+
+                    margin=dict(
+                        t=60,
+                        b=15,
+                        l=15,
+                        r=15
+                    ),
+
+                    paper_bgcolor="#F8F3FC",
+                    plot_bgcolor="#F8F3FC",
+
+                    font=dict(
+                        family="Arial",
+                        color="#492675"
+                    )
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True,
+                    key=f"grade_donut_{grade}",
+                    config={
+                        "displaylogo": False,
+                        "responsive": True
+                    }
+                )
+
+                # Actual parameter percentages
+                for parameter, value, colour in zip(
+                    parameters,
+                    values,
+                    colours
+                ):
+
+                    st.markdown(
+                        f'<div style="display:flex;'
+                        f'justify-content:space-between;'
+                        f'padding:5px 8px;'
+                        f'font-size:13px;">'
+                        f'<span style="color:{colour};">'
+                        f'● {parameter}</span>'
+                        f'<b>{value:.2f}%</b>'
+                        f'</div>',
+                        unsafe_allow_html=True
+                    )
+
+    st.caption(
+        "Note: Slice sizes represent relative proportions "
+        "of the four scores. Labels show actual performance "
+        "percentages. The centre value is the existing Overall Quality score."
+    )
+
+    st.divider()
