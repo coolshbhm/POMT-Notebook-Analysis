@@ -5,24 +5,24 @@ import plotly.graph_objects as go
 import re
 
 
-def render_grade_pie_charts(result):
+def render_grade_pie_charts(
+    result,
+    category="Grade",
+    context="analysis",
+    show_group_selector=True
+):
 
-    # Performance parameters and colours
-    parameters = [
-        "Handwriting",
-        "Presentation Quality",
-        "Split-Up Compliance",
-        "Collection"
-    ]
+    parameters = {
+        "Overall Quality": "#492675",
+        "Handwriting": "#2563EB",
+        "Presentation Quality": "#0F766E",
+        "Split-Up Compliance": "#D97706",
+        "Collection": "#7C3AED"
+    }
 
-    colours = [
-        "#2563EB",
-        "#0F766E",
-        "#D97706",
-        "#7C3AED"
-    ]
+    remaining_colour = "#DC2626"
 
-    required = ["Grade", "Overall Quality"] + parameters
+    required = [category] + list(parameters)
 
     missing = [
         column for column in required
@@ -30,8 +30,9 @@ def render_grade_pie_charts(result):
     ]
 
     if missing:
+
         st.warning(
-            "Pie charts unavailable. Missing columns: "
+            "Chart data unavailable: "
             + ", ".join(missing)
         )
         return
@@ -39,21 +40,26 @@ def render_grade_pie_charts(result):
     data = result[required].copy()
 
     if data.empty:
-        st.info("No grade data available.")
+
+        st.info("No data available for analysis.")
         return
 
+    # Convert percentages to numeric values
     for parameter in parameters:
+
         data[parameter] = pd.to_numeric(
             data[parameter],
             errors="coerce"
         )
 
-    # Natural grade ordering
+    # Correct natural grade ordering
     def grade_order(grade):
 
-        grade = str(grade).upper()
+        grade = str(grade).strip().upper()
 
-        if grade in ["NUR", "NURSERY", "PRE-NURSERY"]:
+        if grade in [
+            "NUR", "NURSERY", "PRE-NURSERY"
+        ]:
             return -3
 
         if grade in ["K1", "LKG", "KG-1"]:
@@ -66,50 +72,112 @@ def render_grade_pie_charts(result):
 
         return int(numbers[0]) if numbers else 999
 
-    data["_order"] = data["Grade"].apply(grade_order)
+    if category == "Grade":
 
-    data = data.sort_values("_order")
+        data["_order"] = data[category].apply(
+            grade_order
+        )
+
+        data = data.sort_values("_order")
+
+    else:
+
+        data = data.sort_values(category)
+
+    # Unique widget keys for every analysis page
+    prefix = f"donut_{context}_{category}"
 
     st.divider()
 
-    st.subheader("Grade-wise Performance Pie Charts")
+    if context == "comparison":
 
-    st.caption(
-        "Individual grade analysis across all four "
-        "academic performance parameters."
-    )
+        st.subheader(
+            f"Comparative {category}-wise Pie Charts"
+        )
 
-    # Grade selection
-    available_grades = data["Grade"].tolist()
+    else:
 
-    selected_grade = st.selectbox(
-        "Select Grade for Pie Chart Analysis",
-        ["All Grades"] + available_grades,
-        key="grade_pie_chart_selector"
-    )
+        st.subheader(
+            f"{category}-wise Performance Pie Charts"
+        )
 
-    if selected_grade != "All Grades":
+    # Group selection for individual analysis pages
+    if show_group_selector:
 
-        data = data[
-            data["Grade"] == selected_grade
-        ]
+        filter1, filter2 = st.columns(2)
 
+        available_groups = (
+            data[category].drop_duplicates().tolist()
+        )
 
-    selected_parameter = st.selectbox(
-        "Select Performance Parameter",
-        ["Overall Quality"] + parameters,
-        key="grade_pie_parameter_selector"
-    )
+        with filter1:
 
-    selected_colour = (
-        "#492675"
-        if selected_parameter == "Overall Quality"
-        else colours[parameters.index(selected_parameter)]
-    )
+            selected_group = st.selectbox(
+                f"Select {category} for Pie Chart Analysis",
+                ["All"] + available_groups,
+                key=f"{prefix}_group"
+            )
 
+        with filter2:
 
-    st.caption(
-        f"{selected_parameter}: Achievement vs Remaining"
+            selected_parameter = st.selectbox(
+                "Select Performance Parameter",
+                list(parameters.keys()),
+                key=f"{prefix}_parameter"
+            )
+
+        if selected_group != "All":
+
+            data = data[
+                data[category] == selected_group
+            ]
+
+    else:
+
+        # Detailed Comparison already has group selection
+        selected_parameter = st.selectbox(
+            "Select Performance Parameter",
+            list(parameters.keys()),
+            key=f"{prefix}_parameter"
+        )
+
+    selected_colour = parameters[
+        selected_parameter
+    ]
+
+    # Properly formatted centre labels
+    centre_label = {
+        "Overall Quality": "Overall Quality",
+        "Handwriting": "Handwriting",
+        "Presentation Quality":
+            "Presentation<br>Quality",
+        "Split-Up Compliance":
+            "Split-Up<br>Compliance",
+        "Collection": "Collection"
+    }[selected_parameter]
+
+    # Dynamic colour legend
+    st.markdown(
+        f"""
+        <div style="
+            display:flex;
+            flex-wrap:wrap;
+            justify-content:center;
+            gap:30px;
+            padding:15px;
+            background:#F3EAF8;
+            border-radius:12px;
+            font-weight:600;
+        ">
+            <span style="color:{selected_colour};">
+                ● {selected_parameter}
+            </span>
+            <span style="color:#DC2626;">
+                ● Remaining Percentage
+            </span>
+        </div>
+        """,
+        unsafe_allow_html=True
     )
 
     # Three charts per row
@@ -119,86 +187,98 @@ def render_grade_pie_charts(result):
 
         columns = st.columns(3)
 
-        for col, row in zip(
-            columns,
-            records[start:start + 3]
+        for index, (col, row) in enumerate(
+            zip(columns, records[start:start+3])
         ):
 
-            grade = str(row["Grade"])
+            group = str(row[category])
 
-            value = float(row[selected_parameter])
-            values = [value, 100 - value]
+            value = row[selected_parameter]
 
             with col:
 
-                if any(
-                    pd.isna(v) or v < 0 or v > 100
-                    for v in values
+                if (
+                    pd.isna(value)
+                    or value < 0
+                    or value > 100
                 ):
+
                     st.warning(
-                        f"{grade}: Missing or invalid "
-                        "performance percentages."
+                        f"{group}: Performance data "
+                        "unavailable or invalid."
                     )
+
                     continue
 
+                achieved = float(value)
 
-                average = value
+                remaining = 100.0 - achieved
 
+                # Interactive doughnut chart
                 fig = go.Figure(
                     data=[
                         go.Pie(
-                            labels=[selected_parameter, "Remaining"],
-                            values=values,
+
+                            labels=[
+                                selected_parameter,
+                                "Remaining"
+                            ],
+
+                            values=[
+                                achieved,
+                                remaining
+                            ],
+
                             hole=0.64,
                             sort=False,
-                            direction="clockwise",
                             rotation=0,
+                            direction="clockwise",
+
                             marker=dict(
-                                colors=[selected_colour, "#DC2626"],
+                                colors=[
+                                    selected_colour,
+                                    remaining_colour
+                                ],
+
                                 line=dict(
                                     color="#FFFFFF",
                                     width=3
                                 )
                             ),
-                            text=["", f"{values[1]:.1f}%"],
+
+                            # Percentage only on red slice
+                            text=[
+                                "",
+                                f"{remaining:.1f}%"
+                                if remaining > 0 else ""
+                            ],
+
                             textinfo="text",
                             textposition="inside",
+
                             insidetextfont=dict(
                                 size=14,
-                                color="white"
+                                color="#FFFFFF"
                             ),
+
                             hovertemplate=(
                                 "<b>%{label}</b><br>"
-                                "Performance: %{value:.2f}%<br>"
-                                "Percentage: "
-                                "%{percent}<extra></extra>"
+                                "Percentage: %{value:.2f}%"
+                                "<extra></extra>"
                             )
                         )
                     ]
                 )
 
-
-                centre_label = {
-                    "Overall Quality": "Overall Quality",
-                    "Handwriting": "Handwriting",
-                    "Presentation Quality":
-                        "Presentation<br>Quality",
-                    "Split-Up Compliance":
-                        "Split-Up<br>Compliance",
-                    "Collection": "Collection"
-                }.get(
-                    selected_parameter,
-                    selected_parameter
-                )
-
+                # Premium chart styling
                 fig.update_layout(
 
                     title=dict(
-                        text=f"<b>{grade}</b>",
+                        text=f"<b>{group}</b>",
                         x=0.5,
                         xanchor="center",
                         font=dict(
-                            size=22,
+                            size=21,
                             color="#492675"
                         )
                     ),
@@ -206,21 +286,25 @@ def render_grade_pie_charts(result):
                     annotations=[
                         dict(
                             text=(
-                                f"<b>{average:.1f}%</b>"
-                                f'<br><span style="font-size:13px;">{centre_label}</span>'
+                                f"<b>{achieved:.1f}%</b>"
+                                f"<br><span style="
+                                f"'font-size:13px;'>"
+                                f"{centre_label}</span>"
                             ),
+
                             x=0.5,
                             y=0.5,
+                            align="center",
+                            showarrow=False,
+
                             font=dict(
                                 size=19,
                                 color="#492675"
-                            ),
-                            showarrow=False
+                            )
                         )
                     ],
 
                     showlegend=False,
-
                     height=320,
 
                     margin=dict(
@@ -240,38 +324,59 @@ def render_grade_pie_charts(result):
                 )
 
                 st.plotly_chart(
+
                     fig,
+
                     use_container_width=True,
-                    key=f"grade_donut_{grade}",
+
+                    key=(
+                        f"{prefix}_chart_"
+                        f"{start + index}"
+                    ),
+
                     config={
                         "displaylogo": False,
                         "responsive": True
                     }
                 )
 
-                # Actual parameter percentages
-                for parameter, value, colour in zip(
-                    [selected_parameter, "Remaining"],
-                    values,
-                    [selected_colour, "#DC2626"]
-                ):
+                # Display actual percentages below charts
+                st.markdown(
+                    f"""
+                    <div style="
+                        display:flex;
+                        justify-content:space-between;
+                        padding:6px 8px;
+                        font-size:13px;
+                    ">
+                        <span style="
+                            color:{selected_colour};
+                        ">
+                            ● {selected_parameter}
+                        </span>
 
-                    st.markdown(
-                        f'<div style="display:flex;'
-                        f'justify-content:space-between;'
-                        f'padding:5px 8px;'
-                        f'font-size:13px;">'
-                        f'<span style="color:{colour};">'
-                        f'● {parameter}</span>'
-                        f'<b>{value:.2f}%</b>'
-                        f'</div>',
-                        unsafe_allow_html=True
-                    )
+                        <b>{achieved:.2f}%</b>
+                    </div>
 
+                    <div style="
+                        display:flex;
+                        justify-content:space-between;
+                        padding:6px 8px;
+                        font-size:13px;
+                        color:#DC2626;
+                    ">
+                        <span>● Remaining</span>
+
+                        <b>{remaining:.2f}%</b>
+                    </div>
+                    """,
+
+                    unsafe_allow_html=True
+                )
 
     st.caption(
-        "Each chart represents the selected "
-        "parameter out of 100%."
+        f"Each chart represents "
+        f"{selected_parameter} out of 100%."
     )
 
     st.divider()

@@ -1798,9 +1798,13 @@ elif page in [
         )
 
     # GRADE-WISE PIE CHART ANALYSIS
-    if category == "Grade":
+    if category in ["Grade", "Section", "Subject"]:
         from grade_pie_charts import render_grade_pie_charts
-        render_grade_pie_charts(result)
+        render_grade_pie_charts(
+            result,
+            category=category,
+            context="analysis"
+        )
 
     st.subheader("Detailed Performance Table")
 
@@ -1883,6 +1887,14 @@ elif page == "Detailed Comparison":
 
             use_container_width=True
 
+        )
+
+        from grade_pie_charts import render_grade_pie_charts
+        render_grade_pie_charts(
+            comparison,
+            category=category,
+            context="comparison",
+            show_group_selector=False
         )
 
         percentage_dataframe(
