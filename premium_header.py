@@ -171,6 +171,11 @@ def render_premium_header():
     )
 
     st.markdown(
-        css + html,
+        css.strip(),
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        html.strip(),
         unsafe_allow_html=True
     )
