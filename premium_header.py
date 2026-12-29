@@ -35,113 +35,14 @@ def render_premium_header():
             f'alt="AARN Academics with Eduletics Logo">'
         )
 
-    css = """
-    <style>
-
-    .pomt-sapphire-header {
-        background: #FFFFFF;
-        border: 1px solid #D8E2ED;
-        border-radius: 16px;
-        overflow: hidden;
-        margin-bottom: 28px;
-        box-shadow: 0 6px 22px rgba(23,52,94,0.08);
-    }
-
-    
-.pomt-sapphire-banner {
-    display: block;
-    width: min(180px, 60%);
-    height: auto;
-    max-height: 180px;
-    object-fit: contain;
-    background: transparent;
-    border: none;
-    margin: 24px auto 0 auto;
-}
-
-
-    .pomt-sapphire-content {
-        padding: 18px 20px 25px;
-        text-align: center;
-        background: linear-gradient(
-            180deg,
-            #FFFFFF 0%,
-            #F8FAFC 100%
-        );
-    }
-
-    .pomt-sapphire-school {
-        color: #64748B;
-        font-family: Inter, Arial, sans-serif;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 1.8px;
-        margin-bottom: 16px;
-    }
-
-    .pomt-sapphire-title {
-        color: #17345E;
-        font-family: Inter, Arial, sans-serif;
-        font-size: clamp(24px, 3vw, 44px);
-        font-weight: 800;
-        line-height: 1.15;
-        letter-spacing: 1px;
-    }
-
-    .pomt-sapphire-subtitle {
-        color: #2563EB;
-        font-family: Inter, Arial, sans-serif;
-        font-size: clamp(18px, 2.2vw, 30px);
-        font-weight: 700;
-        letter-spacing: 1px;
-        margin-top: 8px;
-    }
-
-    .pomt-sapphire-divider {
-        width: 65px;
-        height: 4px;
-        border-radius: 10px;
-        background: #2563EB;
-        margin: 20px auto;
-    }
-
-    .pomt-sapphire-dashboard-label {
-        color: #17345E;
-        font-size: 15px;
-        font-weight: 600;
-        font-family: Inter, Arial, sans-serif;
-    }
-
-    .pomt-sapphire-tagline {
-        color: #64748B;
-        font-family: Inter, Arial, sans-serif;
-        font-size: 13px;
-        font-weight: 400;
-        margin-top: 8px;
-    }
-
-    @media (max-width: 768px) {
-
-        .pomt-sapphire-banner {
-            max-height: 210px;
-        }
-
-        .pomt-sapphire-content {
-            padding: 22px 12px;
-        }
-
-        .pomt-sapphire-school {
-            font-size: 10px;
-            letter-spacing: 1px;
-        }
-    }
-
-    </style>
-    """
+    css = '\n<style>\n\n/* Main premium header */\n\n.pomt-sapphire-header {\n\n    display: grid;\n\n    grid-template-columns:\n        minmax(190px, 25%) minmax(0, 1fr);\n\n    border: 1px solid #CBD5E1;\n    border-radius: 20px;\n    overflow: hidden;\n\n    margin: 10px 0 30px 0;\n\n    box-shadow:\n        0 12px 35px rgba(23,52,94,0.12);\n\n    font-family: Inter, Arial, sans-serif;\n}\n\n/* Premium logo panel */\n\n.pomt-sapphire-logo-panel {\n\n    display: flex;\n\n    align-items: center;\n    justify-content: center;\n\n    padding: 28px;\n\n    background: linear-gradient(\n        145deg,\n        #FFFFFF 0%,\n        #E2E8F0 100%\n    );\n}\n\n/* Original AARN logo */\n\n.pomt-sapphire-banner {\n\n    display: block;\n\n    width: 100%;\n    max-width: 180px;\n\n    height: auto;\n    object-fit: contain;\n\n    border-radius: 16px;\n    padding: 8px;\n\n    background: #FFFFFF;\n\n    box-shadow:\n        0 6px 20px rgba(23,52,94,0.15);\n\n    margin: 0;\n}\n\n/* Sapphire content panel */\n\n.pomt-sapphire-content {\n\n    position: relative;\n\n    display: flex;\n    flex-direction: column;\n    justify-content: center;\n\n    padding: 38px 40px;\n\n    text-align: left;\n\n    background:\n\n        radial-gradient(\n            circle at 100% 0%,\n            rgba(96,165,250,0.25),\n            transparent 45%\n        ),\n\n        radial-gradient(\n            circle at 85% 100%,\n            rgba(37,99,235,0.20),\n            transparent 45%\n        ),\n\n        linear-gradient(\n            135deg,\n            #102440 0%,\n            #17345E 55%,\n            #1D4E89 100%\n        );\n\n    border-left: 4px solid #60A5FA;\n}\n\n/* School name */\n\n.pomt-sapphire-school {\n\n    font-size: 12px;\n    font-weight: 600;\n\n    letter-spacing: 1.7px;\n\n    color: #BFDBFE;\n\n    margin-bottom: 16px;\n}\n\n/* Main dashboard heading */\n\n.pomt-sapphire-title {\n\n    font-size: clamp(25px, 3vw, 46px);\n    font-weight: 800;\n\n    line-height: 1.1;\n\n    letter-spacing: 1px;\n\n    color: #FFFFFF;\n}\n\n/* Dashboard subtitle */\n\n.pomt-sapphire-subtitle {\n\n    font-size: clamp(18px, 2.3vw, 32px);\n\n    font-weight: 700;\n\n    letter-spacing: 0.8px;\n\n    color: #93C5FD;\n\n    margin-top: 8px;\n}\n\n/* Sapphire accent line */\n\n.pomt-sapphire-divider {\n\n    width: 85px;\n    height: 4px;\n\n    border-radius: 10px;\n\n    margin: 20px 0 15px 0;\n\n    background: linear-gradient(\n        90deg,\n        #60A5FA,\n        #BFDBFE\n    );\n}\n\n/* Dashboard designation */\n\n.pomt-sapphire-dashboard-label {\n\n    color: #FFFFFF;\n\n    font-size: 16px;\n    font-weight: 600;\n}\n\n/* Dashboard tagline */\n\n.pomt-sapphire-tagline {\n\n    color: #C9D9EB;\n\n    font-size: 13px;\n\n    margin-top: 8px;\n\n    line-height: 1.5;\n}\n\n/* Responsive mobile layout */\n\n@media (max-width: 768px) {\n\n    .pomt-sapphire-header {\n\n        grid-template-columns: 1fr;\n\n        border-radius: 14px;\n    }\n\n    .pomt-sapphire-logo-panel {\n\n        padding: 18px;\n    }\n\n    .pomt-sapphire-banner {\n\n        max-width: 135px;\n    }\n\n    .pomt-sapphire-content {\n\n        text-align: center;\n\n        padding: 24px 15px;\n\n        border-left: none;\n        border-top: 4px solid #60A5FA;\n    }\n\n    .pomt-sapphire-divider {\n\n        margin: 18px auto 15px auto;\n    }\n\n    .pomt-sapphire-school {\n\n        font-size: 10px;\n        letter-spacing: 1px;\n    }\n\n}\n\n</style>\n'
 
     html = (
         '<div class="pomt-sapphire-header">'
+
+        '<div class="pomt-sapphire-logo-panel">'
         + image_html +
+        '</div>'
 
         '<div class="pomt-sapphire-content">'
 
@@ -167,7 +68,8 @@ def render_premium_header():
         'Transforming Academic Observations into Meaningful Insights'
         '</div>'
 
-        '</div></div>'
+        '</div>'
+        '</div>'
     )
 
     st.markdown(
