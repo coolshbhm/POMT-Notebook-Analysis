@@ -353,7 +353,7 @@ def premium_heatmap(
     legend_html += "</div>"
 
     st.markdown(
-        legend_html,
+        ''.join(line.strip() for line in (''.join(line.strip() for line in (''.join(line.strip() for line in legend_html.splitlines())).splitlines())).splitlines()),
         unsafe_allow_html=True
     )
 
