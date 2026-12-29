@@ -1773,14 +1773,18 @@ elif page in [
 
     result = summarise(filtered, category)
 
-    parameters = st.multiselect(
+    selected_performance_parameter = st.selectbox(
+        "Display Performance Parameter",
+        ["All Standard Parameters", "Overall Quality"]
+        + list(PARAMETERS),
+        key="analysis_parameter_dropdown_0"
+    )
 
-        "Display Performance Parameters",
-
-        PARAMETERS,
-
-        default=PARAMETERS
-
+    parameters = (
+        list(PARAMETERS)
+        if selected_performance_parameter
+        == "All Standard Parameters"
+        else [selected_performance_parameter]
     )
 
     if parameters:
@@ -1877,12 +1881,26 @@ elif page == "Detailed Comparison":
 
     if not comparison.empty:
 
+        selected_comparison_parameter = st.selectbox(
+            "Display Performance Parameter",
+            ["All Standard Parameters", "Overall Quality"]
+            + list(PARAMETERS),
+            key="detailed_comparison_bar_parameter"
+        )
+
+        comparison_parameters = (
+            list(PARAMETERS)
+            if selected_comparison_parameter
+            == "All Standard Parameters"
+            else [selected_comparison_parameter]
+        )
+
         st.plotly_chart(
 
             performance_chart(
                 comparison,
                 category,
-                PARAMETERS
+                comparison_parameters
             ),
 
             use_container_width=True
