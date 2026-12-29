@@ -340,36 +340,36 @@ def render_grade_pie_charts(
                     }
                 )
 
+
                 # Display actual percentages below charts
                 st.markdown(
-                    f"""
-                    <div style="
-                        display:flex;
-                        justify-content:space-between;
-                        padding:6px 8px;
-                        font-size:13px;
-                    ">
-                        <span style="
-                            color:{selected_colour};
-                        ">
-                            ● {selected_parameter}
-                        </span>
+                    f'<div style="display:flex;'
+                    f'justify-content:space-between;'
+                    f'align-items:center;'
+                    f'padding:8px;'
+                    f'font-size:14px;">'
 
-                        <b>{achieved:.2f}%</b>
-                    </div>
+                    f'<span style="color:{selected_colour};">'
+                    f'● {selected_parameter}</span>'
 
-                    <div style="
-                        display:flex;
-                        justify-content:space-between;
-                        padding:6px 8px;
-                        font-size:13px;
-                        color:#DC2626;
-                    ">
-                        <span>● Remaining</span>
+                    f'<span style="font-weight:700;">'
+                    f'{achieved:.2f}%</span>'
 
-                        <b>{remaining:.2f}%</b>
-                    </div>
-                    """,
+                    f'</div>'
+
+                    f'<div style="display:flex;'
+                    f'justify-content:space-between;'
+                    f'align-items:center;'
+                    f'padding:8px;'
+                    f'font-size:14px;'
+                    f'color:#DC2626;">'
+
+                    f'<span>● Remaining</span>'
+
+                    f'<span style="font-weight:700;">'
+                    f'{remaining:.2f}%</span>'
+
+                    f'</div>',
 
                     unsafe_allow_html=True
                 )
