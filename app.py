@@ -1865,15 +1865,111 @@ elif page == "Detailed Comparison":
 
     available = result[category].tolist()
 
-    selected = st.multiselect(
+    # Remove duplicate group names
+    available = list(dict.fromkeys(available))
+
+    # Natural grade ordering
+    def comparison_grade_order(value):
+
+        grade = str(value).strip().upper()
+
+        if grade in ["NUR", "NURSERY", "PRE-NURSERY"]:
+            return -3
+
+        if grade in ["K1", "LKG", "KG-1"]:
+            return -2
+
+        if grade in ["K2", "UKG", "KG-2"]:
+            return -1
+
+        digits = "".join(
+            char for char in grade
+            if char.isdigit()
+        )
+
+        return int(digits) if digits else 999
+
+    if category == "Grade":
+
+        available = sorted(
+            available,
+            key=comparison_grade_order
+        )
+
+    else:
+
+        available = sorted(
+            available,
+            key=lambda value: str(value).casefold()
+        )
+
+    # Create main group dropdown
+    group_options = ["All Groups"]
+
+    if len(available) >= 2:
+
+        group_options.append(
+            "Custom Comparison"
+        )
+
+    group_options += available
+
+    selected_group_choice = st.selectbox(
 
         "Select Groups to Compare",
 
-        available,
+        group_options,
 
-        default=available[:2]
-
+        key=f"detailed_group_dropdown_{category}"
     )
+
+    # ==========================================
+    # OPTION 1: ALL GROUPS
+    # ==========================================
+
+    if selected_group_choice == "All Groups":
+
+        selected = available
+
+    # ==========================================
+    # OPTION 2: CUSTOM GROUP COMPARISON
+    # ==========================================
+
+    elif selected_group_choice == "Custom Comparison":
+
+        number_of_groups = st.selectbox(
+            "Number of Groups to Compare",
+            list(range(2, len(available) + 1)),
+            key=f"comparison_group_count_{category}"
+        )
+
+        selected = []
+
+        for index in range(number_of_groups):
+
+            remaining_groups = [
+                group for group in available
+                if group not in selected
+            ]
+
+            chosen_group = st.selectbox(
+                f"Select {category} {index + 1}",
+                remaining_groups,
+                key=(
+                    f"comparison_custom_group_"
+                    f"{category}_{index}"
+                )
+            )
+
+            selected.append(chosen_group)
+
+    # ==========================================
+    # OPTION 3: SINGLE GROUP
+    # ==========================================
+
+    else:
+
+        selected = [selected_group_choice]
 
     comparison = result[
         result[category].isin(selected)
