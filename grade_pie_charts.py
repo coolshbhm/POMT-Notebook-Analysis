@@ -97,13 +97,15 @@ def render_grade_pie_charts(result):
 
     selected_parameter = st.selectbox(
         "Select Performance Parameter",
-        parameters,
+        ["Overall Quality"] + parameters,
         key="grade_pie_parameter_selector"
     )
 
-    selected_colour = colours[
-        parameters.index(selected_parameter)
-    ]
+    selected_colour = (
+        "#492675"
+        if selected_parameter == "Overall Quality"
+        else colours[parameters.index(selected_parameter)]
+    )
 
 
     st.caption(
