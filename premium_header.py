@@ -13,7 +13,7 @@ def render_premium_header():
 
     image_path = (
         Path(__file__).resolve().parent
-        / 'omk-building-og.jpg'
+        / 'assets/pomt-dashboard-logo.png'
     )
 
     image_html = ""
@@ -32,7 +32,7 @@ def render_premium_header():
         image_html = (
             f'<img class="pomt-sapphire-banner" '
             f'src="data:{mime_type};base64,{encoded_image}" '
-            f'alt="Open Minds A Birla School Kankarbagh">'
+            f'alt="AARN Academics with Eduletics Logo">'
         )
 
     css = """
@@ -47,17 +47,21 @@ def render_premium_header():
         box-shadow: 0 6px 22px rgba(23,52,94,0.08);
     }
 
-    .pomt-sapphire-banner {
-        display: block;
-        width: 100%;
-        max-height: 280px;
-        object-fit: contain;
-        background: #F8FAFC;
-        border-bottom: 3px solid #2563EB;
-    }
+    
+.pomt-sapphire-banner {
+    display: block;
+    width: min(180px, 60%);
+    height: auto;
+    max-height: 180px;
+    object-fit: contain;
+    background: transparent;
+    border: none;
+    margin: 24px auto 0 auto;
+}
+
 
     .pomt-sapphire-content {
-        padding: 28px 20px;
+        padding: 18px 20px 25px;
         text-align: center;
         background: linear-gradient(
             180deg,
