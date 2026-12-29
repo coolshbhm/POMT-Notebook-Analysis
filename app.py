@@ -1983,7 +1983,31 @@ elif page == "Performance Heatmap":
 
 elif page == "Rankings":
 
-    st.header("Academic Performance Rankings")
+    st.html("""
+<div style="
+    background:linear-gradient(
+        135deg,#32145F,#6D28D9,#B76E79
+    );
+    padding:25px;
+    border-radius:15px;
+    border-bottom:4px solid #D4AF37;
+    margin-bottom:20px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.12);
+">
+    <div style="
+        font-size:30px;
+        font-weight:800;
+        color:#FFFFFF;">
+        🏆 Academic Performance Rankings
+    </div>
+    <div style="
+        color:#F5E6FF;
+        font-size:15px;
+        margin-top:6px;">
+        Performance Excellence & Improvement Analysis
+    </div>
+</div>
+""")
 
     category = st.selectbox(
 
@@ -2028,31 +2052,9 @@ elif page == "Rankings":
         result[parameter].apply(classify)
     )
 
-    left, right = st.columns(2)
-
-    with left:
-
-        st.subheader("Top 5 Performers")
-
-        percentage_dataframe(
-
-            result.head(5)[["Rank", category, parameter]].round(2),
-
-            hide_index=True
-
-        )
-
-    with right:
-
-        st.subheader("Bottom 5 Performers")
-
-        percentage_dataframe(
-
-            result.tail(5)[["Rank", category, parameter]].round(2),
-
-            hide_index=True
-
-        )
+    # PREMIUM ACADEMIC RANKING TABLES
+    from premium_rankings import render_premium_rankings
+    render_premium_rankings(result, category, parameter)
 
     # HIGH-CONTRAST RANKING GRAPH
 
