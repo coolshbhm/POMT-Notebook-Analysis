@@ -397,7 +397,4 @@ def render_premium_header():
         image_base64
     )
 
-    st.markdown(
-        header_html,
-        unsafe_allow_html=True
-    )
+    st.html(header_html)
