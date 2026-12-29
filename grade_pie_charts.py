@@ -53,7 +53,7 @@ def render_grade_pie_charts(result):
 
         grade = str(grade).upper()
 
-        if grade in ["NURSERY", "PRE-NURSERY"]:
+        if grade in ["NUR", "NURSERY", "PRE-NURSERY"]:
             return -3
 
         if grade in ["K1", "LKG", "KG-1"]:
@@ -154,16 +154,13 @@ def render_grade_pie_charts(result):
                             direction="clockwise",
                             rotation=0,
                             marker=dict(
-                                colors=[selected_colour, "#DDD6E7"],
+                                colors=[selected_colour, "#DC2626"],
                                 line=dict(
                                     color="#FFFFFF",
                                     width=3
                                 )
                             ),
-                            text=[
-                                f"{value:.1f}%"
-                                for value in values
-                            ],
+                            text=["", f"{values[1]:.1f}%"],
                             textinfo="text",
                             textposition="inside",
                             insidetextfont=dict(
@@ -242,7 +239,7 @@ def render_grade_pie_charts(result):
                 for parameter, value, colour in zip(
                     [selected_parameter, "Remaining"],
                     values,
-                    [selected_colour, "#71657F"]
+                    [selected_colour, "#DC2626"]
                 ):
 
                     st.markdown(
