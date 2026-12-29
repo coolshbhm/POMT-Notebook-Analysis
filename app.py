@@ -78,6 +78,16 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+
+# PREMIUM MIDNIGHT BLUE & EMERALD SIDEBAR
+from premium_sidebar import (
+    apply_premium_sidebar,
+    render_sidebar_footer
+)
+
+apply_premium_sidebar()
+
+
 # ==========================================
 # 2. PROFESSIONAL STYLING
 # ==========================================
@@ -170,7 +180,7 @@ def demo_dataset():
 # ==========================================
 
 st.sidebar.title("📊 POMT Analytics")
-st.sidebar.caption("Academic Intelligence Dashboard 5.0")
+st.sidebar.caption("Academic Intelligence Dashboard 6.0")
 
 mode = st.sidebar.radio(
     "Data access",
@@ -2525,7 +2535,10 @@ st.caption(
 
 st.caption(
 
-    "POMT Academic Intelligence Dashboard 5.0 | "
+    "POMT Academic Intelligence Dashboard 6.0 | "
     "Developed by Shubham Srivastava"
 
 )
+
+# PREMIUM SIDEBAR FOOTER
+render_sidebar_footer()
