@@ -149,7 +149,7 @@ def render_grade_pie_charts(result):
                         go.Pie(
                             labels=[selected_parameter, "Remaining"],
                             values=values,
-                            hole=0.58,
+                            hole=0.64,
                             sort=False,
                             direction="clockwise",
                             rotation=0,
@@ -177,6 +177,20 @@ def render_grade_pie_charts(result):
                     ]
                 )
 
+
+                centre_label = {
+                    "Overall Quality": "Overall Quality",
+                    "Handwriting": "Handwriting",
+                    "Presentation Quality":
+                        "Presentation<br>Quality",
+                    "Split-Up Compliance":
+                        "Split-Up<br>Compliance",
+                    "Collection": "Collection"
+                }.get(
+                    selected_parameter,
+                    selected_parameter
+                )
+
                 fig.update_layout(
 
                     title=dict(
@@ -193,7 +207,7 @@ def render_grade_pie_charts(result):
                         dict(
                             text=(
                                 f"<b>{average:.1f}%</b>"
-                                f"<br>{selected_parameter}"
+                                f'<br><span style="font-size:13px;">{centre_label}</span>'
                             ),
                             x=0.5,
                             y=0.5,
