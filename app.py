@@ -872,32 +872,334 @@ if page == "Executive Overview":
 
     st.header("Executive Performance Summary")
 
-    a, b, c, d = st.columns(4)
+    import html
 
-    a.metric("Expected Notebooks", f"{expected:,.0f}")
+    st.markdown("""
+    <style>
 
-    b.metric("Collected Notebooks", f"{collected:,.0f}")
+    .pomt-kpi-subtitle {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: #64748B;
+        margin-bottom: 22px;
+    }
 
-    c.metric("Pending Notebooks", f"{pending:,.0f}")
+    .pomt-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 25px;
+    }
 
-    d.metric(
-        "Collection Compliance",
-        f"{collection_rate:.2f}%",
-        delta=f"{collection_rate-benchmark:.2f} pp"
+    .pomt-kpi-card {
+        box-sizing: border-box;
+        border-radius: 16px;
+        padding: 22px;
+        min-height: 180px;
+        box-shadow: 0 5px 15px rgba(15,23,42,0.10);
+        transition: transform 0.2s ease,
+                    box-shadow 0.2s ease;
+    }
+
+    .pomt-kpi-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 25px rgba(15,23,42,0.16);
+    }
+
+    .pomt-kpi-label {
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .pomt-kpi-icon {
+        font-size: 25px;
+    }
+
+    .pomt-kpi-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .pomt-kpi-value {
+        font-size: clamp(26px, 2.5vw, 38px);
+        font-weight: 800;
+        margin-top: 18px;
+        margin-bottom: 10px;
+        letter-spacing: -1px;
+    }
+
+    .pomt-kpi-note {
+        font-size: 12px;
+        line-height: 1.5;
+        font-weight: 500;
+    }
+
+    .pomt-quality-card {
+        background: #FFFFFF;
+        color: #0F172A;
+        border: 1px solid #E2E8F0;
+    }
+
+    .pomt-progress-track {
+        position: relative;
+        background: #E2E8F0;
+        border-radius: 10px;
+        height: 10px;
+        margin-top: 16px;
+        margin-bottom: 12px;
+    }
+
+    .pomt-progress-fill {
+        height: 10px;
+        border-radius: 10px;
+    }
+
+    .pomt-benchmark-marker {
+        position: absolute;
+        top: -3px;
+        height: 16px;
+        width: 2px;
+        background: #334155;
+    }
+
+    .pomt-quality-heading {
+        font-size: 22px;
+        font-weight: 750;
+        margin-top: 10px;
+        margin-bottom: 18px;
+    }
+
+    @media (max-width: 1100px) {
+        .pomt-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 550px) {
+        .pomt-kpi-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
+
+    def format_kpi(value, percentage=False):
+
+        if pd.isna(value):
+            return "N/A"
+
+        if percentage:
+            return f"{value:.2f}%"
+
+        return f"{value:,.0f}"
+
+    def benchmark_status(value):
+
+        if pd.isna(value):
+            return "Data unavailable", "#64748B"
+
+        gap = value - benchmark
+
+        if gap >= 0:
+            return (
+                f"&#8593; {gap:.2f} pp above target",
+                "#047857"
+            )
+
+        return (
+            f"&#8595; {abs(gap):.2f} pp below target",
+            "#B91C1C"
+        )
+
+    def summary_card(label, value, note, colour, icon):
+
+        return f"""
+        <div class="pomt-kpi-card"
+             style="background:{colour};color:#FFFFFF;">
+
+            <div class="pomt-kpi-top">
+                <div class="pomt-kpi-label">
+                    {html.escape(label)}
+                </div>
+                <div class="pomt-kpi-icon">{icon}</div>
+            </div>
+
+            <div class="pomt-kpi-value">
+                {value}
+            </div>
+
+            <div class="pomt-kpi-note"
+                 style="color:#F1F5F9;">
+                {note}
+            </div>
+
+        </div>
+        """
+
+    def quality_card(label, value, colour, icon):
+
+        status, status_colour = benchmark_status(value)
+
+        progress = (
+            max(0, min(100, float(value)))
+            if pd.notna(value)
+            else 0
+        )
+
+        return f"""
+        <div class="pomt-kpi-card pomt-quality-card"
+             style="border-top:5px solid {colour};">
+
+            <div class="pomt-kpi-top">
+                <div class="pomt-kpi-label">
+                    {html.escape(label)}
+                </div>
+                <div class="pomt-kpi-icon">{icon}</div>
+            </div>
+
+            <div class="pomt-kpi-value"
+                 style="color:{colour};">
+                {format_kpi(value, True)}
+            </div>
+
+            <div class="pomt-progress-track">
+
+                <div class="pomt-progress-fill"
+                     style="width:{progress}%;
+                            background:{colour};">
+                </div>
+
+                <div class="pomt-benchmark-marker"
+                     style="left:calc({benchmark}% - 1px);">
+                </div>
+
+            </div>
+
+            <div class="pomt-kpi-note"
+                 style="color:#64748B;">
+                Benchmark: {benchmark}%
+            </div>
+
+            <div class="pomt-kpi-note"
+                 style="color:{status_colour};
+                        font-weight:700;
+                        margin-top:6px;">
+                {status}
+            </div>
+
+        </div>
+        """
+
+    pending_rate = (
+        pending / expected * 100
+        if expected > 0
+        else np.nan
     )
 
-    a, b, c, d = st.columns(4)
+    collection_status, _ = benchmark_status(
+        collection_rate
+    )
 
-    a.metric("Handwriting", f"{hw:.2f}%")
+    summary_cards = [
 
-    b.metric("Presentation Quality", f"{pq:.2f}%")
+        summary_card(
+            "Expected Notebooks",
+            format_kpi(expected),
+            "Total notebook requirement",
+            "#1E3A8A",
+            "&#128218;"
+        ),
 
-    c.metric("Split-Up Compliance", f"{su:.2f}%")
+        summary_card(
+            "Collected Notebooks",
+            format_kpi(collected),
+            f"{format_kpi(collection_rate, True)} collected",
+            "#047857",
+            "&#9989;"
+        ),
 
-    d.metric(
-        "Overall Quality",
-        f"{overall:.2f}%",
-        delta=f"{overall-benchmark:.2f} pp"
+        summary_card(
+            "Pending Notebooks",
+            format_kpi(pending),
+            f"{format_kpi(pending_rate, True)} remaining",
+            "#C2410C",
+            "&#9203;"
+        ),
+
+        summary_card(
+            "Collection Compliance",
+            format_kpi(collection_rate, True),
+            collection_status,
+            "#6D28D9",
+            "&#128202;"
+        )
+
+    ]
+
+    quality_cards = [
+
+        quality_card(
+            "Handwriting",
+            hw,
+            "#B91C1C",
+            "&#9997;"
+        ),
+
+        quality_card(
+            "Presentation Quality",
+            pq,
+            "#0F766E",
+            "&#128203;"
+        ),
+
+        quality_card(
+            "Split-Up Compliance",
+            su,
+            "#7C3AED",
+            "&#128197;"
+        ),
+
+        quality_card(
+            "Overall Quality",
+            overall,
+            "#2563EB",
+            "&#127942;"
+        )
+
+    ]
+
+    dashboard_html = (
+        '<div class="pomt-kpi-subtitle">'
+        'ACADEMIC INTELLIGENCE | NOTEBOOK OBSERVATION'
+        '</div>'
+
+        '<div class="pomt-kpi-grid">'
+        + "".join(summary_cards) +
+        '</div>'
+
+        '<div class="pomt-quality-heading">'
+        'Academic Quality Indicators'
+        '</div>'
+
+        '<div class="pomt-kpi-grid">'
+        + "".join(quality_cards) +
+        '</div>'
+    )
+
+    # Remove indentation to prevent Markdown code rendering
+    dashboard_html = "".join(
+        line.strip()
+        for line in dashboard_html.splitlines()
+    )
+
+    st.markdown(
+        dashboard_html,
+        unsafe_allow_html=True
     )
 
     st.divider()
