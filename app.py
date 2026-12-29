@@ -2389,71 +2389,486 @@ elif page == "Smart Insights":
 
     st.subheader("Performance Gap Analysis")
 
-    for _, row in scores.iterrows():
+    import math
+    import plotly.graph_objects as insight_go
 
-        score = row["Score"]
+    # Preserve original academic scores
+    insight_scores = {
+        "Handwriting": hw,
+        "Presentation Quality": pq,
+        "Split-Up Compliance": su,
+        "Collection": collection_rate
+    }
 
-        parameter = row["Parameter"]
+    insight_colours = {
+        "Handwriting": "#2563EB",
+        "Presentation Quality": "#0F766E",
+        "Split-Up Compliance": "#D97706",
+        "Collection": "#7C3AED"
+    }
 
-        if pd.isna(score):
+    def valid_insight_score(value):
 
-            st.info(f"{parameter}: unavailable.")
+        try:
+            value = float(value)
 
-            continue
+            if math.isfinite(value) and 0 <= value <= 100:
+                return value
 
-        gap = benchmark - score
+        except (TypeError, ValueError):
+            pass
 
-        if gap > 0:
+        return None
 
-            st.warning(
+    valid_scores = {
+        name: valid_insight_score(score)
+        for name, score in insight_scores.items()
+    }
 
-                f"{parameter}: {score:.2f}% — "
-                f"{gap:.2f} percentage points "
-                "below the benchmark."
+    available_scores = {
+        name: score
+        for name, score in valid_scores.items()
+        if score is not None
+    }
 
+    achieved_count = sum(
+        score >= benchmark
+        for score in available_scores.values()
+    )
+
+    pending_count = sum(
+        score < benchmark
+        for score in available_scores.values()
+    )
+
+    # ==========================================
+    # PREMIUM HEADER
+    # ==========================================
+
+    st.markdown(
+        '<div style="background:linear-gradient('
+        '135deg,#0C2336,#0F4C5C);'
+        'padding:25px;border-radius:16px;'
+        'margin:12px 0;color:white;">'
+
+        '<div style="font-size:24px;'
+        'font-weight:700;color:#FFFFFF;">'
+        'Academic Intelligence Centre</div>'
+
+        '<div style="font-size:14px;'
+        'color:#A7F3D0;margin-top:8px;">'
+        'Benchmark Analysis and Academic Improvement'
+        '</div>'
+
+        '</div>',
+
+        unsafe_allow_html=True
+    )
+
+    # ==========================================
+    # SUMMARY KPI CARDS
+    # ==========================================
+
+    summary_columns = st.columns(3)
+
+    summary_values = [
+        (
+            "Academic Benchmark",
+            f"{benchmark:.0f}%",
+            "#2563EB"
+        ),
+        (
+            "Parameters Meeting Target",
+            f"{achieved_count}/{len(available_scores)}",
+            "#059669"
+        ),
+        (
+            "Parameters Below Target",
+            str(pending_count),
+            "#DC2626"
+        )
+    ]
+
+    for column, item in zip(
+        summary_columns,
+        summary_values
+    ):
+
+        label, value, colour = item
+
+        with column:
+
+            st.markdown(
+                f'<div style="background:#F0F5F9;'
+                f'border-left:5px solid {colour};'
+                f'border-radius:12px;padding:18px;'
+                f'min-height:120px;">'
+
+                f'<div style="color:#475569;'
+                f'font-size:13px;">'
+                f'{label}</div>'
+
+                f'<div style="color:{colour};'
+                f'font-size:30px;font-weight:700;'
+                f'margin-top:10px;">'
+                f'{value}</div>'
+
+                f'</div>',
+
+                unsafe_allow_html=True
+            )
+
+    st.markdown("### Parameter-wise Performance Intelligence")
+
+    # ==========================================
+    # INDIVIDUAL PARAMETER CARDS
+    # ==========================================
+
+    cards = st.columns(4)
+
+    for column, parameter in zip(
+        cards,
+        valid_scores
+    ):
+
+        score = valid_scores[parameter]
+
+        colour = insight_colours[parameter]
+
+        with column:
+
+            if score is None:
+
+                st.info(f"{parameter}: No data available.")
+                continue
+
+            gap = benchmark - score
+
+            if gap > 0:
+
+                status = f"{gap:.2f} pp below target"
+                status_colour = "#DC2626"
+
+            else:
+
+                status = "Benchmark achieved"
+                status_colour = "#059669"
+
+            st.markdown(
+                f'<div style="background:#F8FAFC;'
+                f'border:1px solid #CBD5E1;'
+                f'border-top:5px solid {colour};'
+                f'border-radius:12px;padding:15px;'
+                f'min-height:155px;">'
+
+                f'<div style="color:#334155;'
+                f'font-size:14px;font-weight:600;'
+                f'min-height:42px;">'
+                f'{parameter}</div>'
+
+                f'<div style="color:{colour};'
+                f'font-size:28px;font-weight:700;">'
+                f'{score:.2f}%</div>'
+
+                f'<div style="height:8px;'
+                f'background:#E2E8F0;'
+                f'border-radius:10px;margin:12px 0;">'
+
+                f'<div style="height:8px;'
+                f'width:{score}%;'
+                f'background:{colour};'
+                f'border-radius:10px;"></div>'
+
+                f'</div>'
+
+                f'<div style="color:{status_colour};'
+                f'font-size:12px;font-weight:600;">'
+                f'{status}</div>'
+
+                f'</div>',
+
+                unsafe_allow_html=True
+            )
+
+    # ==========================================
+    # BENCHMARK COMPARISON CHART
+    # ==========================================
+
+    if available_scores:
+
+        chart_names = list(available_scores.keys())
+
+        chart_values = list(available_scores.values())
+
+        chart_colours = [
+            "#059669" if value >= benchmark
+            else "#DC2626"
+            for value in chart_values
+        ]
+
+        fig_insight = insight_go.Figure()
+
+        fig_insight.add_trace(
+            insight_go.Bar(
+                y=chart_names,
+                x=chart_values,
+                orientation="h",
+                marker=dict(
+                    color=chart_colours
+                ),
+                text=[
+                    f"{value:.2f}%"
+                    for value in chart_values
+                ],
+                textposition="auto",
+                hovertemplate=(
+                    "%{y}: %{x:.2f}%"
+                    "<extra></extra>"
+                )
+            )
+        )
+
+        fig_insight.add_vline(
+            x=float(benchmark),
+            line_width=3,
+            line_dash="dash",
+            line_color="#172554",
+            annotation_text=(
+                f"Target: {benchmark:.0f}%"
+            ),
+            annotation_position="top left"
+        )
+
+        fig_insight.update_layout(
+            title="Academic Performance vs Benchmark",
+            height=350,
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#F1F5F9",
+
+            xaxis=dict(
+                range=[0, 105],
+                ticksuffix="%",
+                showgrid=True,
+                gridcolor="#E2E8F0"
+            ),
+
+            yaxis=dict(
+                autorange="reversed"
+            ),
+
+            font=dict(
+                family="Arial",
+                size=13,
+                color="#172554"
+            ),
+
+            margin=dict(
+                l=30,
+                r=25,
+                t=70,
+                b=35
+            )
+        )
+
+        st.plotly_chart(
+            fig_insight,
+            use_container_width=True,
+            key="premium_smart_benchmark_chart"
+        )
+
+    else:
+
+        st.info("No valid performance data available.")
+
+    st.divider()
+
+    st.subheader(
+        "Performance Leaders and Intervention Priorities"
+    )
+
+    insight_category = st.selectbox(
+        "Analyse Performance By",
+        ["Grade", "Section", "Subject"],
+        key="premium_insight_category"
+    )
+
+    insight_ranking = summarise(
+        filtered,
+        insight_category
+    ).copy()
+
+    insight_ranking["Overall Quality"] = pd.to_numeric(
+        insight_ranking["Overall Quality"],
+        errors="coerce"
+    )
+
+    insight_ranking = insight_ranking[
+        insight_ranking["Overall Quality"].between(
+            0, 100
+        )
+    ]
+
+    rank_columns = st.columns(2)
+
+    with rank_columns[0]:
+
+        st.markdown("#### Top 5 Performers")
+
+        top_groups = insight_ranking.nlargest(
+            5,
+            "Overall Quality"
+        )[
+            [insight_category, "Overall Quality"]
+        ].copy()
+
+        top_groups["Overall Quality"] = (
+            top_groups["Overall Quality"]
+            .map(lambda v: f"{v:.2f}%")
+        )
+
+        st.dataframe(
+            top_groups,
+            use_container_width=True,
+            hide_index=True
+        )
+
+    with rank_columns[1]:
+
+        st.markdown("#### Groups Below Benchmark")
+
+        weak_groups = insight_ranking[
+            insight_ranking["Overall Quality"]
+            < benchmark
+        ].nsmallest(
+            5,
+            "Overall Quality"
+        )[
+            [insight_category, "Overall Quality"]
+        ].copy()
+
+        weak_groups["Benchmark Gap (pp)"] = (
+            benchmark - weak_groups["Overall Quality"]
+        ).round(2)
+
+        weak_groups["Overall Quality"] = (
+            weak_groups["Overall Quality"]
+            .map(lambda v: f"{v:.2f}%")
+        )
+
+        if weak_groups.empty:
+
+            st.info(
+                "No groups with available scores "
+                "are below the benchmark."
             )
 
         else:
 
-            st.success(
-
-                f"{parameter}: {score:.2f}% — "
-                "benchmark achieved."
-
+            st.dataframe(
+                weak_groups,
+                use_container_width=True,
+                hide_index=True
             )
 
-        st.progress(
-            min(max(float(score) / 100, 0.0), 1.0)
-        )
+    # ==========================================
+    # SMART ACADEMIC ACTION PLAN
+    # ==========================================
 
-    st.subheader("Recommended Academic Interventions")
+    st.divider()
 
-    if hw < benchmark:
+    st.subheader(
+        "Recommended Academic Interventions"
+    )
 
-        st.write(
-            "• Introduce handwriting practice "
-            "and periodic notebook reviews."
-        )
+    recommendations = {
+        "Handwriting": (
+            "Introduce handwriting practice and "
+            "periodic notebook quality reviews."
+        ),
 
-    if pq < benchmark:
+        "Presentation Quality": (
+            "Standardise notebook presentation and "
+            "correction guidelines across departments."
+        ),
 
-        st.write(
-            "• Standardise notebook presentation "
-            "and correction guidelines."
-        )
-
-    if su < benchmark:
-
-        st.write(
-            "• Review lesson-plan alignment and "
+        "Split-Up Compliance": (
+            "Review lesson-plan alignment and "
             "conduct split-up compliance checks."
+        ),
+
+        "Collection": (
+            "Follow up on pending notebooks with "
+            "the concerned departments."
+        )
+    }
+
+    priority_items = sorted(
+
+        [
+            (benchmark - score, parameter, score)
+
+            for parameter, score
+            in available_scores.items()
+
+            if score < benchmark
+        ],
+
+        reverse=True
+    )
+
+    for number, item in enumerate(
+        priority_items,
+        start=1
+    ):
+
+        gap, parameter, score = item
+
+        priority = "High Priority" if number == 1 else (
+            "Follow-up Required"
         )
 
-    if collection_rate < benchmark:
+        action_colour = (
+            "#DC2626" if number == 1
+            else "#D97706"
+        )
 
-        st.write(
-            "• Follow up on pending notebooks "
-            "with the concerned departments."
+        st.markdown(
+            f'<div style="background:#FFFFFF;'
+            f'border:1px solid #E2E8F0;'
+            f'border-left:5px solid {action_colour};'
+            f'border-radius:12px;padding:20px;'
+            f'margin-bottom:12px;">'
+
+            f'<div style="font-size:17px;'
+            f'font-weight:700;color:#172554;">'
+            f'{parameter}</div>'
+
+            f'<div style="font-size:13px;'
+            f'font-weight:600;color:{action_colour};'
+            f'margin:8px 0;">'
+            f'{priority} | {gap:.2f} pp below target'
+            f'</div>'
+
+            f'<div style="color:#334155;'
+            f'font-size:14px;">'
+            f'{recommendations[parameter]}</div>'
+
+            f'</div>',
+
+            unsafe_allow_html=True
+        )
+
+    if available_scores and not priority_items:
+
+        st.success(
+            "All available performance parameters "
+            "meet the selected benchmark."
+        )
+
+    if not available_scores:
+
+        st.info(
+            "Insufficient data for academic recommendations."
         )
 
 
