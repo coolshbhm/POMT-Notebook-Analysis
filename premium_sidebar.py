@@ -563,3 +563,151 @@ def render_sidebar_footer():
 
 </div>
 """)
+
+
+# PLATINUM SAPPHIRE SIDEBAR
+
+_apply_original_premium_sidebar = apply_premium_sidebar
+
+def apply_premium_sidebar():
+
+    import streamlit as st
+
+    # Preserve existing sidebar functionality
+    _apply_original_premium_sidebar()
+
+    st.markdown("""
+    <style>
+
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(
+            180deg,
+            #183457,
+            #102747
+        ) !important;
+
+        border-right: 1px solid #D8E2ED !important;
+    }
+
+    section[data-testid="stSidebar"]
+    [data-testid="stSidebarContent"] {
+        background: transparent !important;
+    }
+
+    /* Sidebar headings */
+
+    section[data-testid="stSidebar"] h1,
+    section[data-testid="stSidebar"] h2,
+    section[data-testid="stSidebar"] h3 {
+        color: #FFFFFF !important;
+        font-family: Inter, Arial, sans-serif;
+        font-weight: 700;
+    }
+
+    /* Widget headings */
+
+    section[data-testid="stSidebar"]
+    [data-testid="stWidgetLabel"] p {
+        color: #DCE8F5 !important;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    /* Navigation options */
+
+    section[data-testid="stSidebar"]
+    [role="radiogroup"] label {
+        padding: 8px 10px !important;
+        border-radius: 8px !important;
+        margin-bottom: 3px !important;
+        transition: background 0.2s ease;
+    }
+
+    section[data-testid="stSidebar"]
+    [role="radiogroup"] label p {
+        color: #E2E8F0 !important;
+        font-size: 14px;
+    }
+
+    section[data-testid="stSidebar"]
+    [role="radiogroup"] label:hover {
+        background: #27486E !important;
+    }
+
+    /* Active navigation item */
+
+    section[data-testid="stSidebar"]
+    [role="radiogroup"] label:has(input:checked) {
+        background: #2563EB !important;
+    }
+
+    section[data-testid="stSidebar"]
+    [role="radiogroup"] label:has(input:checked) p {
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }
+
+    /* Sidebar buttons only */
+
+    section[data-testid="stSidebar"] button {
+        border-radius: 9px !important;
+    }
+
+    section[data-testid="stSidebar"]
+    [data-testid="stButton"] button {
+
+        background: #2563EB !important;
+        border: 1px solid #60A5FA !important;
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }
+
+    section[data-testid="stSidebar"]
+    [data-testid="stButton"] button:hover {
+        background: #1D4ED8 !important;
+    }
+
+    /* File upload area */
+
+    section[data-testid="stSidebar"]
+    [data-testid="stFileUploaderDropzone"] {
+        background: #203E60 !important;
+        border: 1px dashed #93C5FD !important;
+        border-radius: 12px !important;
+    }
+
+    section[data-testid="stSidebar"]
+    [data-testid="stFileUploaderDropzoneInstructions"]
+    * {
+        color: #DCE8F5 !important;
+    }
+
+    section[data-testid="stSidebar"]
+    [data-testid="stFileUploaderDropzone"] button {
+        background: #2563EB !important;
+        color: white !important;
+        border: 1px solid #60A5FA !important;
+    }
+
+    /* Sidebar captions */
+
+    section[data-testid="stSidebar"]
+    [data-testid="stCaptionContainer"] {
+        color: #B9CFE7 !important;
+    }
+
+    /* Sidebar scrollbar */
+
+    section[data-testid="stSidebar"] ::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    section[data-testid="stSidebar"]
+    ::-webkit-scrollbar-thumb {
+        background: #60A5FA;
+        border-radius: 10px;
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
+
