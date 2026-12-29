@@ -94,18 +94,21 @@ def render_grade_pie_charts(result):
             data["Grade"] == selected_grade
         ]
 
-    # Common legend
-    st.markdown("""
-<div style="display:flex;flex-wrap:wrap;gap:20px;
-justify-content:center;padding:15px;
-background:#F3EAF8;border-radius:12px;
-color:#492675;font-weight:600;">
-<span>🔵 Handwriting</span>
-<span style="color:#0F766E;">● Presentation Quality</span>
-<span style="color:#D97706;">● Split-Up Compliance</span>
-<span style="color:#7C3AED;">● Collection</span>
-</div>
-""", unsafe_allow_html=True)
+
+    selected_parameter = st.selectbox(
+        "Select Performance Parameter",
+        parameters,
+        key="grade_pie_parameter_selector"
+    )
+
+    selected_colour = colours[
+        parameters.index(selected_parameter)
+    ]
+
+
+    st.caption(
+        f"{selected_parameter}: Achievement vs Remaining"
+    )
 
     # Three charts per row
     records = data.to_dict("records")
@@ -121,10 +124,8 @@ color:#492675;font-weight:600;">
 
             grade = str(row["Grade"])
 
-            values = [
-                row[parameter]
-                for parameter in parameters
-            ]
+            value = float(row[selected_parameter])
+            values = [value, 100 - value]
 
             with col:
 
@@ -138,25 +139,20 @@ color:#492675;font-weight:600;">
                     )
                     continue
 
-                if sum(values) == 0:
-                    st.info(
-                        f"{grade}: All parameters are 0%."
-                    )
-                    continue
 
-                average = float(row["Overall Quality"])
+                average = value
 
                 fig = go.Figure(
                     data=[
                         go.Pie(
-                            labels=parameters,
+                            labels=[selected_parameter, "Remaining"],
                             values=values,
                             hole=0.58,
                             sort=False,
                             direction="clockwise",
                             rotation=0,
                             marker=dict(
-                                colors=colours,
+                                colors=[selected_colour, "#DDD6E7"],
                                 line=dict(
                                     color="#FFFFFF",
                                     width=3
@@ -175,7 +171,7 @@ color:#492675;font-weight:600;">
                             hovertemplate=(
                                 "<b>%{label}</b><br>"
                                 "Performance: %{value:.2f}%<br>"
-                                "Relative slice share: "
+                                "Percentage: "
                                 "%{percent}<extra></extra>"
                             )
                         )
@@ -198,7 +194,7 @@ color:#492675;font-weight:600;">
                         dict(
                             text=(
                                 f"<b>{average:.1f}%</b>"
-                                "<br>Overall Quality"
+                                f"<br>{selected_parameter}"
                             ),
                             x=0.5,
                             y=0.5,
@@ -242,9 +238,9 @@ color:#492675;font-weight:600;">
 
                 # Actual parameter percentages
                 for parameter, value, colour in zip(
-                    parameters,
+                    [selected_parameter, "Remaining"],
                     values,
-                    colours
+                    [selected_colour, "#71657F"]
                 ):
 
                     st.markdown(
@@ -259,10 +255,10 @@ color:#492675;font-weight:600;">
                         unsafe_allow_html=True
                     )
 
+
     st.caption(
-        "Note: Slice sizes represent relative proportions "
-        "of the four scores. Labels show actual performance "
-        "percentages. The centre value is the existing Overall Quality score."
+        "Each chart represents the selected "
+        "parameter out of 100%."
     )
 
     st.divider()
